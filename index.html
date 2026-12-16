@@ -8,9 +8,11 @@
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="map.css">
+<link rel="stylesheet" href="counties.css">
 <script defer src="vendor/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script defer src="vendor/supercluster.min.js"></script>
 <script defer src="map-ui.js"></script>
 <script defer src="app.js"></script><script defer src="discovery.js"></script>
+<script defer src="counties.js"></script>
 <script defer src="supabase-config.js"></script>
 <script defer src="vendor/supabase-auth.min.js"></script>
 <script defer src="auth.js"></script>
@@ -19,7 +21,7 @@
 <script defer src="basemap.js"></script>
 </head>
 <body>
-<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.6 · Helyi adatmentés</div></aside>
+<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.7 · Helyi adatmentés</div></aside>
 <main><header><div><div class="mobile-brand"><img src="icons/icon.svg" alt="">Family<span>Quest</span></div><div class="eyebrow">A CSALÁD KALANDJAI</div><h1 id="page-title">Üdv újra, Család! 👋</h1><p id="page-subtitle" class="muted">Minden közös kaland egy helyen.</p></div><div class="header-actions"><div id="search-box"><input type="search" id="search" autocomplete="off" aria-controls="suggestions" aria-expanded="false" role="combobox" aria-autocomplete="list" placeholder="Hely vagy település…" aria-label="Keresés név vagy település alapján"><div id="suggestions" role="listbox" aria-label="Keresési találatok" class="hidden"></div></div><button id="account-open" class="icon-button" aria-label="Bejelentkezés" title="Bejelentkezés" aria-haspopup="dialog">
 <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
 </button><button id="theme" class="icon-button" aria-label="Téma váltása">☀</button><button id="add" class="primary">＋ Új hely</button></div></header>
@@ -46,6 +48,11 @@
         <p id="style-note"></p>
       </div>
     </div>
+    <button id="county-toggle" aria-pressed="false" aria-label="Vármegyeréteg" title="Vármegyeréteg">
+      <svg viewBox="0 0 32 22" aria-hidden="true"><path d="m1 11 2-1 1-4 3 1 4-2 2 1 4-2 4-3 3 2 4-1 3 3-4 3-2 5-3 1-2 4-4-1-3 2-3-1-2 3-5-3-2-4zM10 6l1 5-4 2-3-1m7-1 3 3-1 4m1-4 4-1 2 4m-2-4-2-5 1-4m-1 4 6 1 2-6m-2 6 3 4"/></svg>
+      <span>Vármegyék</span>
+    </button>
+    <div id="county-key" class="county-key" hidden></div>
     <button id="expand-map" aria-label="Teljes képernyő" aria-pressed="false"></button>
     <div id="zoom-buttons">
       <button id="zoom-in" aria-label="Nagyítás"></button>
@@ -55,7 +62,39 @@
     <span id="map-status" role="status"></span>
   </div>
 </div><div class="result-line"><span id="result-info" class="muted" role="status"></span>
-<button id="retry" class="subtle hidden">Újrapróbálás</button></div><div class="map-actions"><button id="pick">Hely kijelölése</button><button id="gps">Saját pozíció</button></div><p id="map-note" class="muted">A szaggatott keretű jelölők a tervezett helyek.</p></section><section id="list-panel" class="panel"><div class="panel-heading"><h2 id="list-title">Legutóbbi élmények</h2><button id="all-places" class="subtle">Összes →</button></div><div id="places" class="place-list"></div></section></div>
+<button id="retry" class="subtle hidden">Újrapróbálás</button></div><div class="map-actions"><button id="pick">Hely kijelölése</button><button id="gps">Saját pozíció</button></div><div id="county-bar">
+  <button id="county-switch" aria-pressed="false">Vármegyeréteg</button>
+  <button id="county-stats-link" class="subtle">Országos statisztika →</button>
+</div>
+<p id="county-help" class="muted" hidden>Koppints egy területre a helyi statisztikákért. Nagyíts a helyszínekhez.</p>
+<p id="map-note" class="muted">A szaggatott keretű jelölők a tervezett helyek.</p></section><section id="list-panel" class="panel"><div class="panel-heading"><h2 id="list-title">Legutóbbi élmények</h2><button id="all-places" class="subtle">Összes →</button></div><div id="places" class="place-list"></div></section></div>
+<section class="panel hidden" id="hungary" aria-labelledby="hungary-title">
+  <div class="panel-heading">
+    <div><div class="eyebrow">19 VÁRMEGYE ÉS BUDAPEST</div><h2 id="hungary-title">Magyarország felfedezése</h2></div>
+    <button id="open-counties">Térképen</button>
+  </div>
+  <div id="county-status" role="status">Vármegyék betöltése…</div>
+  <div id="county-data" hidden>
+    <div class="country-grid">
+      <div>
+        <div id="country-total"></div>
+        <div id="country-art">
+          <svg id="country-shape" viewBox="0 0 700 455" aria-label="Magyarország területei" role="group"></svg>
+          <div class="county-key" id="chart-key"></div>
+        </div>
+        <p class="muted county-caption">A szín az egyedi, meglátogatott helyek számát jelzi. Válassz egy területet a részletekhez.</p>
+      </div>
+      <div class="county-board">
+        <h3>Vármegyei ranglista</h3>
+        <div id="county-ranks"></div>
+        <button id="more-counties" aria-controls="county-ranks" aria-expanded="false">Mind a 20 terület</button>
+      </div>
+    </div>
+    <h3 class="section-title">Felfedezőjelvények</h3>
+    <div id="county-badges"></div>
+    <p class="muted county-caption">Csak a Magyarországon meglátogatott helyek számítanak. A tervek és a mintahelyek kimaradnak. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Határok © OpenStreetMap</a></p>
+  </div>
+</section>
 <div id="lower" class="lower"><section id="goals-panel" class="panel"><div class="panel-heading"><h2>🚩 Következő célpontok</h2><button class="subtle" id="all-goals">Bakancslista →</button></div><div id="goals" class="place-list"></div></section><section id="stats-panel" class="panel"><div class="panel-heading"><h2>Élmények kategóriánként</h2></div><div id="bars"></div>
 <section id="progress" class="hidden">
 <h2 class="section-title">Felfedezés Magyarországon</h2>
@@ -67,8 +106,15 @@
 <button id="account-settings" aria-haspopup="dialog">Bejelentkezés</button>
 </div>
 <h2>Adatok és beállítások</h2><p class="muted settings-text">Az élményeket és képeket ez a böngésző tárolja. Más telefonra vagy számítógépre JSON-mentéssel viheted át. Az adatok nem kerülnek a GitHubra.</p><div class="button-row"><button id="export">↓ Biztonsági mentés</button><button id="import">↑ Visszaállítás</button><input id="import-file" type="file" accept=".json,application/json" hidden></div><h3 class="section-title">Kipróbálás</h3><p class="muted settings-text">A mintahelyek nem valódi látogatások. Bármikor külön eltávolíthatók.</p><div class="button-row"><button id="demo">Mintahelyek hozzáadása</button><button id="clear-demo">Mintahelyek törlése</button></div><h3 class="section-title">Telepítés</h3><p class="muted settings-text">Androidon a Chrome menüjében keresd az Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz lehetőséget. A térképhez internetkapcsolat kell.</p></section>
-<footer>FamilyQuest V0.6 · Helyi mentés · A térkép külső szolgáltatót használ.</footer></main>
+<footer>FamilyQuest V0.7 · Helyi mentés · A térkép külső szolgáltatót használ.</footer></main>
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobilmenü"></nav>
+<dialog id="county-detail" aria-labelledby="county-title">
+  <div class="dialog-header"><h2 id="county-title"></h2>
+    <button type="button" class="icon-button" data-close="county-detail" aria-label="Bezárás">✕</button>
+  </div>
+  <div id="county-local"></div>
+  <button id="county-zoom" class="primary">Mutasd a térképen</button>
+</dialog>
 <dialog id="account" aria-labelledby="account-title">
   <div class="dialog-header">
     <h2 id="account-title">FamilyQuest-fiók</h2>
