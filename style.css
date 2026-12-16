@@ -7,10 +7,60 @@
 .metric .muted,.place .sub,.dialog-header h2,.leaflet-popup-content{overflow-wrap:anywhere}
 .metric>span,.two>label,form>label,.place-list,.place{min-width:0}
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.discovery{margin-top:12px}
-.discovery select,.discovery .button-row,.discovery [role=status]{margin-top:10px}
-.discovery a,.leaflet-popup-content a{color:var(--accent);text-decoration:underline}
 .leaflet-popup-content .discovery-save{display:block;margin-top:8px}
 @media(min-width:701px) and (max-width:920px){.metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.header-actions #theme{grid-column:2}.mobile-nav .nav{overflow-wrap:anywhere}main{scroll-padding-bottom:85px}button{scroll-margin-bottom:85px}}
-@media(max-width:380px){.mobile-nav{grid-template-columns:1fr 1fr 1fr 1.24fr 1fr 1fr}.metric{gap:6px;padding:8px}.metric .emoji{min-width:32px;padding:3px}.two{grid-template-columns:1fr}.discovery .button-row button{width:100%}}
+@media(max-width:380px){.mobile-nav{grid-template-columns:1fr 1fr 1fr 1.24fr 1fr 1fr}.metric{gap:6px;padding:8px}.metric .emoji{min-width:32px;padding:3px}.two{grid-template-columns:1fr}}
+
+/* V0.4 – keresés és térkép */
+#search-box { position:relative; min-width:0 }
+#suggestions {
+    position:absolute; top:calc(100% + 6px); left:0; z-index:1100;
+    width:max(100%,315px); max-width:calc(100vw - 24px);
+    max-height:min(50dvh,380px); overflow:auto;
+    padding:5px; background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; box-shadow:var(--shadow);
+}
+#suggestions p {padding:10px}
+.suggestion {
+    background:transparent; border-color:transparent; display:flex;
+    gap:10px; text-align:left; align-items:center; width:100%; padding:10px; font-size:14px;
+}
+.suggestion strong, .suggestion small {display:block; overflow-wrap:anywhere}
+.suggestion:hover, .suggestion[aria-selected=true] {background:var(--green)}
+.filters.expanded {flex-wrap:wrap}
+.discovery:not([hidden]), .result-line {
+    display:flex; flex-wrap:wrap; align-items:center;
+    justify-content:space-between; gap:6px 12px;
+}
+.discovery {margin:0 0 12px}
+.discovery label {display:block; color:var(--text); font-weight:650}
+.discovery select {width:auto; max-width:100%; padding:8px; font-size:13px; min-height:40px}
+.result-line {margin-top:10px}
+.result-line button {min-height:32px}
+.cluster {
+    display:grid; place-items:center;
+    font:800 13px/1 system-ui,sans-serif;
+    background:#294e2a; color:#f5fff0;
+    border:2px solid #b1ed81; border-radius:50%;
+    box-shadow:0 0 0 4px #a3e86b45,0 3px 9px #0005;
+}
+.cluster:hover, .cluster:focus {background:#387a3a}
+.cluster-list {display:grid;gap:4px}
+.cluster-list button {text-align:left; overflow-wrap:anywhere}
+.unsaved .pin {border-radius:50%; transform:none; background:var(--panel); border-color:var(--pin)}
+.unsaved .pin span {transform:none}
+.leaflet-popup-content a {color:var(--accent); text-decoration:underline}
+.ratio {display:flex;flex-wrap:wrap;gap:5px 10px;justify-content:space-between;align-items:center;font-size:13px;margin:16px 0}
+.ratio strong {font-variant-numeric:tabular-nums;color:var(--accent)}
+.ratio .track {width:100%}
+.leaflet-popup-content p {margin:6px 0}
+.leaflet-popup-content .discovery-save {width:100%;margin:5px 0}
+.leaflet-popup-content .discovery-save:last-of-type {color:var(--accent)}
+@media(max-width:380px){.panel-heading #fit{white-space:nowrap;padding:6px}}
+@media(max-width:700px){
+    #search-box input {font-size:16px}
+    #suggestions {width:calc(100vw - 24px)}
+    .filters.expanded {flex-wrap:nowrap}
+    .discovery select {flex:auto}
+}

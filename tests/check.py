@@ -4,7 +4,8 @@ import struct
 import sys
 from pathlib import Path
 
-for name in ['index.html', 'style.css', 'app.js', 'sw.js', 'icons/icon.svg']:
+for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icons/icon.svg',
+             'vendor/supercluster.min.js', 'vendor/supercluster.LICENSE', 'vendor/kdbush.LICENSE']:
     assert Path(name).stat().st_size, name
 for icon in json.loads(Path('manifest.webmanifest').read_text())['icons']:
     png = Path(icon['src']).read_bytes()
@@ -26,4 +27,7 @@ if len(sys.argv) > 1:
             seen.add(uid)
             assert 45 < item['lat'] < 49 and 15 < item['lon'] < 24, uid
             assert isinstance(item['tags'], dict), uid
+            if 'city' in item:
+                assert isinstance(item['city'], str) and item['city'].strip(), uid
+                assert not item['tags'].get('addr:city'), uid
         print(key, len(data['elements']))

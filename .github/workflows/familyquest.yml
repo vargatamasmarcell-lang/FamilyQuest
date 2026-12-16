@@ -28,6 +28,7 @@ jobs:
       - name: JavaScript és alkalmazásfájlok ellenőrzése
         run: |
           node --check app.js
+          node --check discovery.js
           node --check sw.js
           python3 tests/check.py
 
@@ -35,7 +36,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y osmium-tool
-          python3 -m pip install osmium shapely playwright
+          python3 -m pip install osmium 'shapely>=2' playwright
 
       - name: Magyarország adatainak letöltése
         run: |
@@ -55,7 +56,7 @@ jobs:
       - name: Publikus fájlok összegyűjtése
         run: |
           mkdir _site
-          cp -r index.html app.js style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
+          cp -r index.html app.js discovery.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:

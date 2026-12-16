@@ -2,7 +2,8 @@ from pathlib import Path
 import sys
 import osmium
 import json
-from shapely.geometry import shape
+from shapely import STRtree
+from shapely.geometry import Point, shape
 from datetime import datetime, timezone
 
 keys = [
@@ -11,6 +12,8 @@ keys = [
 ]
 
 places = {key: {} for key in keys}
+boundaries = []
+municipalities = []
 factory = osmium.geom.GeoJSONFactory()
 
 def category(t):
@@ -69,12 +72,19 @@ class Handler(osmium.SimpleHandler):
                 sum(p[1] for p in pts) / len(pts))
 
     def area(self, a):
-        if not category(dict(a.tags)):
+        tags = dict(a.tags)
+        town = (tags.get('boundary') == 'administrative' and
+                tags.get('admin_level') == '8' and tags.get('name'))
+        if not town and not category(tags):
             return
         try:
             geom = shape(json.loads(
                 factory.create_multipolygon(a)
             ))
+            if town:
+                boundaries.append(geom)
+                municipalities.append(town)
+                return
             p = geom.representative_point()
             kind = "way" if a.from_way() else "relation"
             add(kind, a.orig_id(), a.tags, p.y, p.x)
@@ -89,6 +99,20 @@ Handler().apply_file(
 missing = [key for key, items in places.items() if not items]
 if missing:
     raise RuntimeError("Üres kategóriák: " + ", ".join(missing))
+
+# A címmel megadott település az elsődleges. Határon fekvő, több
+# településhez tartozó pontot nem sorolunk be találomra.
+if not boundaries:
+    raise RuntimeError("Hiányoznak a településhatárok")
+index = STRtree(boundaries)
+for items in places.values():
+    for item in items.values():
+        if item['tags'].get('addr:city'):
+            continue
+        point = Point(item['lon'], item['lat'])
+        matches = index.query(point, predicate='covered_by')
+        if len(matches) == 1:
+            item['city'] = municipalities[matches[0]]
 
 output = Path(sys.argv[2])
 output.mkdir(parents=True, exist_ok=True)

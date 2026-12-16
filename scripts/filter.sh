@@ -2,6 +2,7 @@
 set -eu
 
 osmium tags-filter "$1" \
+  r/admin_level=8 \
   nwr/tourism=zoo,aquarium,theme_park,museum,gallery \
   nwr/historic=castle,palace \
   nwr/amenity=restaurant,public_bath \
