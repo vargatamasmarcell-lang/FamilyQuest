@@ -430,7 +430,7 @@ if (!data) {
     throw lastError || new Error('A keresés megszakadt');
 }
 
-            const data = await response.json();
+           
 
             if (id !== requestId) return;
 
