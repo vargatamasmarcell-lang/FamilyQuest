@@ -1,0 +1,183 @@
+'use strict';
+
+(() => {
+    const dialog = $('account');
+    const opener = $('account-open');
+    const settings = $('account-settings');
+    const form = $('account-form');
+    const email = $('account-email');
+    const password = $('account-password');
+    const repeat = $('account-repeat');
+    const message = $('account-message');
+    const actions = {
+        login: 'Bejelentkezés', register: 'Regisztráció',
+        forgot: 'Jelszó-visszaállító levél kérése', change: 'Új jelszó mentése'
+    };
+    let mode, user, busy = false;
+
+    function open() {
+        if (!dialog.open) dialog.showModal();
+    }
+    opener.onclick = settings.onclick = open;
+    dialog.onclose = () => {
+        form.reset();
+        if (mode && !busy) render(user ? 'profile' : 'login');
+    };
+
+    const {projectRef, publishableKey} = window.familyQuestSupabase || {};
+    if (!/^[a-z0-9]{20}$/.test(projectRef) ||
+        !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey) ||
+        !window.FamilyQuestAuth?.AuthClient || !window.crypto?.subtle) return;
+
+    const redirectTo = new URL('./', location.href).href;
+    const client = new FamilyQuestAuth.AuthClient({
+        url: 'https://' + projectRef + '.supabase.co/auth/v1',
+        headers: {apikey: publishableKey},
+        storageKey: 'familyquest.auth.' + projectRef,
+        flowType: 'pkce',
+        detectSessionInUrl: false,
+        persistSession: true,
+        autoRefreshToken: true
+    });
+
+    function status(text, error = false) {
+        message.textContent = text;
+        message.classList.toggle('error', error);
+    }
+
+    function render(next, text = '') {
+        mode = next;
+        const creating = mode === 'register' || mode === 'change';
+        const profile = mode === 'profile';
+        password.value = repeat.value = '';
+        if (profile) email.value = '';
+        show('account-modes', mode === 'login' || mode === 'register');
+        show('account-form', !profile);
+        show('account-profile', profile);
+        for (const id of ['login', 'register']) {
+            $('account-' + id).setAttribute('aria-pressed', String(mode === id));
+        }
+        $('account-title').textContent = mode === 'change' ? 'Új jelszó' :
+            mode === 'forgot' ? 'Elfelejtett jelszó' : 'FamilyQuest-fiók';
+        for (const [field, visible] of [[email, !user], [password, mode !== 'forgot' && !profile], [repeat, creating]]) {
+            show(field.parentElement.id, visible);
+            field.disabled = !visible;
+            field.required = visible;
+        }
+        password.autocomplete = creating ? 'new-password' : 'current-password';
+        password.minLength = creating ? 8 : 1;
+        $('account-hint').textContent = creating ? 'Legalább 8 karakteres jelszót adj meg.' : '';
+        $('account-submit').textContent = actions[mode] || '';
+        $('account-switch').textContent = mode === 'login' ? 'Elfelejtettem a jelszavam' :
+            user ? 'Vissza a fiókhoz' : 'Vissza a bejelentkezéshez';
+        show('account-switch', mode !== 'register');
+        status(text);
+    }
+
+    function errorText(error) {
+        if (error.status === 429) return 'Túl sok próbálkozás. Kérlek, várj néhány percet.';
+        if (error.name === 'AuthRetryableFetchError' || !navigator.onLine)
+            return 'Kapcsolódási hiba. Ellenőrizd az internetkapcsolatot, majd próbáld újra.';
+        switch (error.code) {
+            case 'invalid_credentials': return 'Hibás e-mail-cím vagy jelszó.';
+            case 'email_not_confirmed': return 'Előbb erősítsd meg az e-mail-címed a kapott levélben.';
+            case 'weak_password': return 'Válassz erősebb jelszót.';
+            case 'same_password': return 'Az új jelszó térjen el a régitől.';
+            case 'email_address_invalid': return 'Ellenőrizd az e-mail-címet.';
+            case 'user_already_exists': return 'Próbálj bejelentkezni vagy kérj új jelszót.';
+            default: return 'A művelet nem sikerült. Próbáld újra később.';
+        }
+    }
+
+    async function run(operation) {
+        if (busy) return;
+        busy = true;
+        const buttons = dialog.querySelectorAll('button:not([data-close])');
+        buttons.forEach(button => button.disabled = true);
+        status('Egy pillanat…');
+        try {
+            await operation();
+        } catch (error) {
+            status(errorText(error), true);
+        } finally {
+            busy = false;
+            buttons.forEach(button => button.disabled = false);
+        }
+    }
+
+    $('account-login').onclick = () => render('login');
+    $('account-register').onclick = () => render('register');
+    $('account-change').onclick = () => render('change');
+    $('account-switch').onclick = () => render(user ? 'profile' : mode === 'login' ? 'forgot' : 'login');
+    $('account-logout').onclick = () => run(async () => {
+        const {error} = await client.signOut({scope: 'local'});
+        if (error) throw error;
+        render('login', 'Kijelentkeztél ezen az eszközön.');
+    });
+    form.onsubmit = event => {
+        event.preventDefault();
+        if (repeat.required && password.value !== repeat.value) {
+            status('A két jelszó nem egyezik.', true);
+            repeat.focus();
+            return;
+        }
+        const credentials = {email: email.value.trim(), password: password.value};
+        run(async () => {
+            const action = mode;
+            let response;
+            switch (action) {
+                case 'login': response = await client.signInWithPassword(credentials); break;
+                case 'register': response = await client.signUp({
+                    ...credentials, options: {emailRedirectTo: redirectTo}
+                }); break;
+                case 'forgot': response = await client.resetPasswordForEmail(credentials.email, {redirectTo}); break;
+                case 'change': response = await client.updateUser({password: credentials.password}); break;
+                default: return;
+            }
+            if (response.error) throw response.error;
+            if (action === 'forgot' || (action === 'register' && !response.data.session)) {
+                render('login', 'Ellenőrizd a postafiókodat. A levélben kapott hivatkozást ebben a böngészőben nyisd meg.');
+            } else {
+                render('profile', action === 'change' ? 'Az új jelszót mentettük.' : 'Sikeresen bejelentkeztél.');
+            }
+        });
+    };
+
+    status('A munkamenet ellenőrzése…');
+    client.onAuthStateChange((event, session) => {
+        const previous = user?.id;
+        user = session?.user;
+        const label = user ? 'Saját fiók' : 'Bejelentkezés';
+        opener.title = settings.textContent = label;
+        opener.setAttribute('aria-label', label);
+        opener.classList.toggle('signed-in', Boolean(user));
+        $('account-state').textContent = user ? user.email : 'Vendégként használod az alkalmazást.';
+        $('account-address').textContent = user?.email || '';
+        if (event === 'PASSWORD_RECOVERY') {
+            render('change');
+            open();
+        } else if (!mode || previous !== user?.id) {
+            render(user ? 'profile' : 'login');
+        }
+    });
+
+    // A PKCE-kódot csak az eredeti böngésző válthatja be. Ne maradjon a címsorban.
+    const params = new URLSearchParams(location.search);
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const code = params.get('code');
+    if (code || params.has('error') || fragment.has('error')) {
+        const flowId = params.get('sb_flow_id') || undefined;
+        history.replaceState(history.state, '', location.pathname);
+        run(async () => {
+            const result = code && await client.exchangeCodeForSession(code, {flowId});
+            if (!result || result.error) {
+                await client.initialize();
+                if (!mode) render('login');
+                status('A hivatkozás lejárt, vagy másik böngészőből nyitottad meg. Próbálj bejelentkezni, vagy kérj új hivatkozást.', true);
+            } else if (mode !== 'change') {
+                status('Sikeresen bejelentkeztél.');
+            }
+            open();
+        });
+    }
+})();

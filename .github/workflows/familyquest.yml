@@ -29,6 +29,9 @@ jobs:
         run: |
           node --check app.js
           node --check discovery.js
+          node --check auth.js
+          node --check supabase-config.js
+          node --check vendor/supabase-auth.min.js
           node --check sw.js
           python3 tests/check.py
 
@@ -56,7 +59,7 @@ jobs:
       - name: Publikus fájlok összegyűjtése
         run: |
           mkdir _site
-          cp -r index.html app.js discovery.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
+          cp -r index.html app.js discovery.js auth.js supabase-config.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:

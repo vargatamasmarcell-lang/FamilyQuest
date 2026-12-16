@@ -1,12 +1,20 @@
 """Ellenőrzés a projekt gyökeréből, opcionálisan a generált adatkönyvtárral."""
 import json
+import re
 import struct
 import sys
 from pathlib import Path
 
 for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icons/icon.svg',
+             'auth.js', 'supabase-config.js', 'vendor/supabase-auth.min.js',
+             'vendor/supabase-auth.LICENSE', 'vendor/tslib.LICENSE',
              'vendor/supercluster.min.js', 'vendor/supercluster.LICENSE', 'vendor/kdbush.LICENSE']:
     assert Path(name).stat().st_size, name
+config = Path('supabase-config.js').read_text()
+assert re.fullmatch(r"window.familyQuestSupabase = Object.freeze\(\{\s*"
+                    r"(?:projectRef: '',\s*publishableKey: ''|"
+                    r"projectRef: '[a-z0-9]{20}',\s*publishableKey: 'sb_publishable_[a-zA-Z0-9_-]+')"
+                    r"\s*\}\);", config[config.index('window.'):].strip())
 for icon in json.loads(Path('manifest.webmanifest').read_text())['icons']:
     png = Path(icon['src']).read_bytes()
     assert png[:8] == b'\x89PNG\r\n\x1a\n'

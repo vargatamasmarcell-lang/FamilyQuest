@@ -8,6 +8,8 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright, expect
 
+from auth_browser import check_auth
+
 KEY = 'familyquest.places.v1'
 LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
 ASSETS = {name: urlopen(LEAFLET + name, timeout=30).read()
@@ -20,6 +22,14 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+def mock_map(page):
+    page.route(LEAFLET + '*', lambda route: route.fulfill(
+        body=ASSETS[route.request.url.split('/')[-1]],
+        content_type='text/css' if route.request.url.endswith('.css') else 'text/javascript'))
+    page.route('https://tile.openstreetmap.org/**',
+               lambda route: route.fulfill(body=TILE, content_type='image/png'))
+
+
 def check(browser, url, width, height):
     mobile = width < 701
     page = browser.new_page(viewport=dict(width=width, height=height),
@@ -28,11 +38,7 @@ def check(browser, url, width, height):
     errors, requests = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: requests.append(r.url))
-    page.route(LEAFLET + '*', lambda route: route.fulfill(
-        body=ASSETS[route.request.url.split('/')[-1]],
-        content_type='text/css' if route.request.url.endswith('.css') else 'text/javascript'))
-    page.route('https://tile.openstreetmap.org/**',
-               lambda route: route.fulfill(body=TILE, content_type='image/png'))
+    mock_map(page)
     nav = '#mobile-nav' if mobile else '#desktop-nav'
     info = page.locator('#result-info')
     scope = page.locator('#scope')
@@ -242,6 +248,8 @@ if __name__ == '__main__':
         chrome = shutil.which('google-chrome') or shutil.which('chromium')
         browser = pw.chromium.launch(executable_path=chrome)
         for size in [(1366, 850), (390, 844)]:
-            check(browser, f'http://127.0.0.1:{server.server_port}/', *size)
+            url = f'http://127.0.0.1:{server.server_port}/'
+            check(browser, url, *size)
+            check_auth(browser, url, *size, mock_map, KEY)
         browser.close()
         server.shutdown()
