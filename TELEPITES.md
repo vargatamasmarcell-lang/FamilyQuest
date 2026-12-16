@@ -1,36 +1,56 @@
-# FamilyQuest V0.1
+# FamilyQuest V0.4
 
-Magyar nyelvű, mobilbarát családi élménynapló. Nincs szükség npm-re, szerverre, API-kulcsra vagy előfizetésre.
+## Közzététel GitHub Pagesen
 
-## GitHub Pages telepítés
+A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
-1. Csomagold ki a FamilyQuest-v0.1.zip fájlt. A benne lévő fájlokat és az `icons` mappát a repository **gyökerébe** töltsd fel, ne egy külön FamilyQuest almappába.
-2. Nyisd meg: https://github.com/vargatamasmarcell-lang/FamilyQuest
-3. Add file → Upload files. Húzd be a fájlokat és az icons mappát. Commit changes a main branchre. A meglévő README és LICENSE maradhat.
-4. Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: main / (root) → Save.
-5. A Pages felületén megjelenő közzétett oldal várható címe: https://vargatamasmarcell-lang.github.io/FamilyQuest/
+A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
 
-## Használat
+## Helyi futtatás
 
-- Új hely: adj nevet, válassz kategóriát, státuszt, dátumot, értékelést. Válassz koordinátát a térképen vagy használd a GPS gombot (HTTPS és böngészőengedély szükséges). Mentés után a hely megjelenik a térképen.
-- A hely adatlapján szerkesztheted, törölheted, kedvencnek jelölheted vagy meglátogatottá alakíthatod a bakancslistás helyet.
-- A fejléc keresője a **saját, mentett helyek** között keres, nem az interneten.
-- Beállítások: opcionális mintahelyek, JSON export/import. Az import lecseréli a jelenlegi adatokat; előtte készíts mentést. Az export saját képeket és koordinátákat is tartalmaz, kezeld privát fájlként.
-- Android: Chrome → menü → Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz (ha elérhető).
+A projekt gyökeréből, telepített Python 3 és curl mellett az élő adatfájlokkal is tesztelhetsz.
 
-## Korlátok és adatvédelem
+```sh
+mkdir -p data
+for name in zoo.json castle.json food.json park.json play.json water.json museum.json LICENSE.txt
+do
+  curl -fL "https://vargatamasmarcell-lang.github.io/FamilyQuest/data/$name" -o "data/$name"
+done
+python3 tests/check.py data
+python3 -m http.server 3000 --bind 127.0.0.1
+```
 
-- A V0.1 egyetlen böngészőben tárolja az adatokat (LocalStorage). Nincs bejelentkezés, családi szinkron, központi adatbázis. A böngészőadatok törlése adatvesztést okozhat. Privát módban a mentés nem feltétlenül tartós.
-- Helyenként egy fotó menthető, amelyet az alkalmazás helyben JPEG-re tömörít. A böngésző LocalStorage kapacitása korlátozott, ezért sok fotó esetén a mentés megtelhet; használj rendszeresen JSON mentést.
-- A forráskód publikus, a látogatások nem kerülnek a repositoryba. Az exportált JSON fájlt ne töltsd fel a publikus repositoryba.
-- Leaflet 1.9.4 az unpkg CDN-ről, a térképcsempék a CARTO / OpenStreetMap szolgáltatóktól érkeznek. A térkép működéséhez internet kell, a szolgáltatók feltételei és elérhetősége érvényesek. A térképszolgáltatók technikai hozzáférési adatokat (például IP-címet és a megjelenített csempéket) kapnak. Nincs külső geokódolás.
-- A PWA service worker az alkalmazás saját fájljait gyorsítótárazza, nem tölti le a térképcsempéket offline használatra.
-- Következő tervezett fejlesztés: Supabase adatbázis, felhasználók, családi jogosultságok és privát fotótárhely.
+Nyisd meg a http://127.0.0.1:3000/ címet. A helyi és az élő változat külön böngészőtárhelyet használ.
 
-## Helyi teszt
+### Újragenerálás és ellenőrzés
 
-A mappában futtasd: `python -m http.server 8000`, majd nyisd meg a http://localhost:8000 címet. A böngészőben a GitHub Pages és a localhost külön tárhelyet használ.
+Az adatbázishoz az `osmium-tool` és a Python `osmium`, `shapely` csomagjai szükségesek. A böngészőteszt Playwrightot és Chrome-ot vagy Chromiumot használ. Ha nincs telepített böngésző, futtasd a `python3 -m playwright install chromium` parancsot a Playwright telepítése után. A teszt a Leafletet az unpkg-ről tölti le, a térképcsempéket helyi tesztképpel helyettesíti.
 
-## Ellenőrzések
+```sh
+python3 -m pip install osmium 'shapely>=2' playwright
+node --check app.js
+node --check discovery.js
+node --check sw.js
+python3 tests/check.py
+curl -fL --retry 3 https://download.geofabrik.de/europe/hungary-latest.osm.pbf -o hungary.osm.pbf
+sh scripts/filter.sh hungary.osm.pbf places.osm.pbf
+python3 scripts/generate.py places.osm.pbf data
+python3 tests/check.py data
+python3 tests/browser.py
+```
 
-A JavaScript fájlok Node.js szintaktikai ellenőrzése sikeres. Chromiumban, szimulált helyi tárhellyel, a külső hálózati erőforrások nélkül ellenőrizve: hely létrehozása, visszatöltés, szerkesztés, törlés, témaváltás, mintaadatok kezelése, mobilmenü, bakancslistás hely meglátogatottá alakítása és 390 px-es mobilnézet vízszintes túlcsordulás nélkül. A környezet a valódi helyi webkiszolgáló elérését blokkolta, ezért a külső térképcsempék, a valós tárhely, GPS és telepített PWA teljes integrációs tesztje még szükséges a GitHub Pages oldalon.
+Az `osmium` alapból nem ír felül meglévő köztes fájlt. Újabb futtatásnál válassz új kimeneti fájlnevet mindkét parancsban.
+
+## Használat és adatvédelem
+
+- A **Térkép** menü az országos adatbázist és a saját helyeket mutatja. A kategóriagombok egyenként be- és kikapcsolhatók. Az **Összes** megszünteti a kategóriaszűrést. A **Kedvencek** külön szűrő a mentett helyekhez. A **Látható térképterület** mozgatás és nagyítás után újraszámolja a találatokat. A kategóriaadatok egy órán át a memóriában maradhatnak.
+- A főoldal **Automatikus** módban alaphelyzetben a saját helyeket mutatja. Kereséskor vagy kategória kiválasztásakor az országos adatbázisban is keres. A **Csak a mentett helyek** beállítás a saját helyekre szűkíti a találatokat. Az **Élmények** és a **Bakancslista** mindig a saját adatok között keres.
+- A keresőben kombinálhatod a hely nevét és a települést, ékezetek nélkül is, például `budapest foldalatti vasuti`. A listában legfeljebb nyolc javaslat látható. Kattintással, koppintással vagy a nyilakkal és az Enterrel nyithatsz adatlapot. Az Escape bezárja a listát. A keresés a böngészőben fut.
+- A zöld körben látható szám a közeli helyek darabszáma. Koppintásra a térkép nagyít, az egymásra eső pontoknál listát kínál. A kerek jelölőkről menthetők az új helyek. A mentett helyek csepp alakúak, a tervezettek szaggatott keretet kapnak.
+- A **Statisztika** az országos adatokhoz viszonyítja az egyedi meglátogatott helyeket kategóriánként. A számláló az OSM-azonosítót használja. A kézzel felvett helyeket azonos kategória és név mellett a legközelebbi, 100 méteren belüli névvel ellátott helyhez társítja. Ez közelítő egyezés. A tervek és mintahelyek kimaradnak. Az arány az adatbázis frissítésével változhat.
+- A generálás az OSM-ben megadott települést használja. Ha ez hiányzik, az egyértelműen azonosítható települést a közigazgatási határokból (`admin_level=8`) számítja ki. A bizonytalan mezők üresen maradnak. A Geofabrik-kivonat határ menti helyeket is tartalmazhat. A korábbi JSON-ok is betölthetők, de kevesebb hely található meg településnévvel.
+- A jelölőket a helyben tárolt [Supercluster 8.0.1](https://github.com/mapbox/supercluster) csoportosítja. A Supercluster és a KDBush ISC-licencei a `vendor/` mappában találhatók.
+- Az adatforrás az [OpenStreetMap közreműködőinek](https://www.openstreetmap.org/copyright) munkája, ODbL 1.0 licenccel, a [Geofabrik](https://download.geofabrik.de/europe/hungary.html) kivonatából. A kliens a saját statikus JSON-fájljait használja. A Leaflet 1.9.4 az unpkg-ről, a térképcsempék az OpenStreetMapről érkeznek. A külső szolgáltatók az IP-címet és a kért erőforrásokat láthatják.
+- Az **Új hely** űrlapon kézzel, térképen vagy GPS-szel választhatsz koordinátát. A GPS engedélyt és biztonságos környezetet igényel. A helyhez egy tömörített JPEG-fotó menthető.
+- A látogatásokat és fotókat helyben a `familyquest.places.v1`, a témát a `familyquest.theme` kulcs tárolja. A tárhely véges, a böngészőadatok törlése adatvesztést okozhat. A **Beállítások** alatt készíts rendszeresen biztonsági mentést. A visszaállítás megerősítés után lecseréli az adatokat. A JSON-mentés személyes adatokat tartalmazhat, kezeld privát fájlként.
+- Androidon a Chrome menüjéből telepítheted az alkalmazást. A service worker az alkalmazás saját felületét gyorsítótárazza. A térképhez és az adatfájlok letöltéséhez internetkapcsolat kell.

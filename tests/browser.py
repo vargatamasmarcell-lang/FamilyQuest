@@ -1,0 +1,216 @@
+"""Böngészőteszt valódi Leaflettel és generált JSON-okkal, külső csempeletöltés nélkül."""
+import json
+import shutil
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.request import urlopen
+
+from playwright.sync_api import sync_playwright, expect
+
+KEY = 'familyquest.places.v1'
+LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
+ASSETS = {name: urlopen(LEAFLET + name, timeout=30).read()
+          for name in ['leaflet.css', 'leaflet.js']}
+TILE = Path('icons/icon-192.png').read_bytes()
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def check(browser, url, width, height):
+    mobile = width < 701
+    page = browser.new_page(viewport=dict(width=width, height=height),
+                            is_mobile=mobile, has_touch=mobile)
+    page.set_default_timeout(6000)
+    errors, requests = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', lambda r: requests.append(r.url))
+    page.route(LEAFLET + '*', lambda route: route.fulfill(
+        body=ASSETS[route.request.url.split('/')[-1]],
+        content_type='text/css' if route.request.url.endswith('.css') else 'text/javascript'))
+    page.route('https://tile.openstreetmap.org/**',
+               lambda route: route.fulfill(body=TILE, content_type='image/png'))
+    page.goto(url)
+    page.wait_for_function('window.L && document.querySelector(".discovery")')
+    page.wait_for_function('navigator.serviceWorker.controller !== null')
+    page.evaluate('''key => {
+      localStorage.setItem(key, JSON.stringify([{id:"old", name:"Régi emlék", city:"Pécs",
+        lat:46.07, lng:18.23, category:"nature", status:"visited", favorite:true,
+        notes:"Megőrzendő", created:123, rating:5}]));
+    }''', KEY)
+    page.click('#theme')
+    page.reload()
+    expect(page.locator('html')).to_have_attribute('data-theme', 'light')
+    expect(page.locator('#places')).to_contain_text('Régi emlék')
+    original = page.evaluate('key => localStorage.getItem(key)', KEY)
+    nav = '#mobile-nav' if mobile else '#desktop-nav'
+    info = page.locator('#result-info')
+    scope = page.locator('#scope')
+    search = page.locator('#search')
+    retry = page.locator('#retry')
+    counts = {p.stem: len(json.loads(p.read_text())['elements'])
+              for p in Path('data').glob('*.json')}
+    total = sum(counts.values()) + 1  # A saját, korábban elmentett hely is látható.
+
+    def count_is(n):
+        page.wait_for_function("""n => document.getElementById('result-info')
+            .textContent.replace(/\\s/g,'').startsWith(n+'hely')""", arg=n)
+
+    def category(key):
+        return page.locator(f'#filters [data-key="{key}"]')
+
+    def ratios(key):
+        return page.locator(f'#ratios [data-key="{key}"]')
+
+    # A mentett helyek keresése internetes adatletöltés nélkül is működik.
+    scope.select_option('saved')
+    search.fill('pecs regi')
+    expect(page.locator('.suggestion')).to_contain_text('Régi emlék')
+    assert not any('/data/' in req for req in requests)
+    search.fill('')
+    count_is(1)
+    page.reload()
+    requests.clear()
+    # Részleges hiba esetén a többi kategória és az újrapróbálás is használható.
+    for status, body in [(503, ''), (200, '{'), (200, '{"elements":[]}')]:
+        page.route('**/data/zoo.json',
+                   lambda route: route.fulfill(status=status, body=body), times=1)
+        if status == 503:
+            page.locator(nav + ' button').nth(1).click()
+        else:
+            retry.click()
+        expect(retry).to_be_visible()
+        expect(info).to_contain_text('Állatkert')
+        count_is(total - counts['zoo'])
+    retry.click()
+    count_is(total)
+    expect(retry).to_be_hidden()
+    assert original == page.evaluate('key => localStorage.getItem(key)', KEY)
+    assert 0 < page.locator('.cluster').count() < 200
+    zoom = page.evaluate('map.getZoom()')
+    page.locator('.cluster').first.click()
+    page.wait_for_function('z => map.getZoom() > z', arg=zoom)
+    page.wait_for_function('!map._animatingZoom')
+
+    category('museum').click()
+    count_is(counts['museum'])
+    category('castle').click()
+    count_is(counts['museum'] + counts['castle'])
+    expect(category('museum')).to_have_attribute('aria-pressed', 'true')
+    for key in counts:
+        category('all').click()
+        category(key).click()
+        count_is(counts[key])
+        assert requests.count(url + f'data/{key}.json') == (4 if key == 'zoo' else 1)
+    assert not any('overpass' in req.lower() for req in requests)
+    category('all').click()
+    count_is(total)
+    page.evaluate('void map.setView([47.4979,19.0402], 14, {animate:false})')
+    scope.select_option('local')
+    south, west, north, east = page.evaluate('''() => {
+        const b=map.getBounds();
+        return [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+    }''')
+    count_is(sum(south <= e['lat'] <= north and west <= e['lon'] <= east
+                 for path in Path('data').glob('*.json')
+                 for e in json.loads(path.read_text())['elements']))
+    page.evaluate('void map.setView([0,0],14,{animate:false})')
+    count_is(0)
+    scope.select_option('country')
+    count_is(total)
+    search.fill('nincsilyenhely123')
+    count_is(0)
+    expect(page.locator('#suggestions')).to_contain_text('Nincs ilyen hely')
+    search.fill('budapest')
+    expect(page.locator('.suggestion').first).to_be_visible()
+    search.fill('budapest foldalatti vasuti')
+    option = page.locator('.suggestion').first
+    expect(option).to_contain_text('Földalatti Vasúti Múzeum')
+    expect(option).to_contain_text('Budapest')
+    if mobile:
+        option.tap()
+    else:
+        search.press('ArrowDown')
+        search.press('Enter')
+    expect(page.locator('.leaflet-popup-content')).to_contain_text('Földalatti Vasúti Múzeum')
+    assert page.evaluate('map.getZoom()') >= 16
+    page.locator('.discovery-save').first.click()
+    expect(page.locator('[name=status]')).to_have_value('planned')
+    page.click('#save')
+    page.reload()
+    page.locator(nav + ' button').nth(4).click()
+    expect(page.locator('#ratios .ratio')).to_have_count(7)
+    expect(ratios('museum')).to_contain_text(f"0 / {counts['museum']} · 0%")
+    page.locator(nav + ' button').nth(3).click()
+    expect(page.locator('#places .place')).to_have_count(1)
+    page.click('#places .place')
+    page.click('#detail-content .primary')
+    page.click('#edit')
+    page.fill('[name=notes]', 'Közös látogatás')
+    page.click('#save')
+    saved = page.evaluate('key => JSON.parse(localStorage.getItem(key))', KEY)
+    assert saved[0]['notes'] == 'Megőrzendő' and saved[0]['favorite']
+    assert saved[1]['id'].startswith('osm:') and saved[1]['status'] == 'visited'
+    assert saved[1]['notes'] == 'Közös látogatás'
+    page.locator(nav + ' button').nth(4).click()
+    expect(ratios('museum')).to_contain_text(f"1 / {counts['museum']}")
+    expect(ratios('museum')).not_to_contain_text('· 0%')
+    for i in range(6):
+        page.locator(nav + ' button').nth(i).click()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, i)
+    page.on('dialog', lambda dialog: dialog.accept())
+    with page.expect_download() as download:
+        page.click('#export')
+    backup = download.value.path()
+    assert json.loads(backup.read_text())['places'] == saved
+    page.click('#demo')
+    page.set_input_files('#import-file', backup)
+    expect(page.locator('#toast')).to_have_text('Mentés visszaállítva.')
+    assert page.evaluate('key => JSON.parse(localStorage.getItem(key))', KEY) == saved
+    page.locator(nav + ' button').nth(2).click()
+    page.locator('#places .place').first.click()
+    page.click('#delete')
+    expect(page.locator('#places .place')).to_have_count(1)
+    page.click('#add')
+    page.fill('[name=name]', 'Térképes próba')
+    page.click('#editor-pick')
+    page.locator('#map').click(position={'x': 70, 'y': 120})
+    expect(page.locator('[name=name]')).to_have_value('Térképes próba')
+    page.click('#save')
+    assert len(page.evaluate('key => JSON.parse(localStorage.getItem(key))', KEY)) == 2
+    # Ugyanazon a ponton két különböző adatlap is megnyitható.
+    page.evaluate('''key => {
+      const both = ['Első', 'Második'].map(name => ({
+        id:name, name, lat:47.5, lng:19.1, category:'museum', status:'visited'
+      }));
+      localStorage.setItem(key, JSON.stringify(both));
+    }''', KEY)
+    page.reload()
+    page.click('#fit')
+    page.wait_for_function('!map._animatingZoom')
+    page.locator('.cluster').first.click()
+    expect(page.locator('.cluster-list button')).to_have_count(2)
+    page.locator('.cluster-list button').last.click()
+    expect(page.get_by_role('button', name='Részletek', exact=True)).to_be_visible()
+    page.evaluate("key => localStorage.setItem(key, 'invalid')", KEY)
+    page.reload()
+    page.locator(nav + ' button').nth(5).click()
+    page.click('#demo')
+    assert page.evaluate('key => localStorage.getItem(key)', KEY) == 'invalid'
+    assert not errors, errors
+    print(width, 'OK', counts)
+    page.close()
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright() as pw:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        chrome = shutil.which('google-chrome') or shutil.which('chromium')
+        browser = pw.chromium.launch(executable_path=chrome)
+        for size in [(1366, 850), (390, 844)]:
+            check(browser, f'http://127.0.0.1:{server.server_port}/', *size)
+        browser.close()
+        server.shutdown()

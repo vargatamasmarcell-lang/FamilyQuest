@@ -1,0 +1,33 @@
+"""Ellenőrzés a projekt gyökeréből, opcionálisan a generált adatkönyvtárral."""
+import json
+import struct
+import sys
+from pathlib import Path
+
+for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icons/icon.svg',
+             'vendor/supercluster.min.js', 'vendor/supercluster.LICENSE', 'vendor/kdbush.LICENSE']:
+    assert Path(name).stat().st_size, name
+for icon in json.loads(Path('manifest.webmanifest').read_text())['icons']:
+    png = Path(icon['src']).read_bytes()
+    assert png[:8] == b'\x89PNG\r\n\x1a\n'
+    assert struct.unpack('>II', png[16:24]) == tuple(map(int, icon['sizes'].split('x')))
+
+if len(sys.argv) > 1:
+    root = Path(sys.argv[1])
+    assert 'ODbL' in (root / 'LICENSE.txt').read_text()
+    seen = set()
+    for key in ['zoo', 'castle', 'food', 'park', 'play', 'water', 'museum']:
+        data = json.loads((root / f'{key}.json').read_text())
+        assert data['source'] and data['updated'] and data['license'] == 'ODbL-1.0', key
+        assert data['elements'], key
+        for item in data['elements']:
+            uid = item['type'], item['id']
+            assert uid[0] in ('node', 'way', 'relation') and isinstance(uid[1], int), uid
+            assert uid not in seen, uid
+            seen.add(uid)
+            assert 45 < item['lat'] < 49 and 15 < item['lon'] < 24, uid
+            assert isinstance(item['tags'], dict), uid
+            if 'city' in item:
+                assert isinstance(item['city'], str) and item['city'].strip(), uid
+                assert not item['tags'].get('addr:city'), uid
+        print(key, len(data['elements']))
