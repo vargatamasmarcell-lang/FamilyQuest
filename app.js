@@ -85,14 +85,29 @@ function filtered(){return places.filter(p=>inCategory(p.category)&&matches(norm
 function sorted(a){return [...a].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created)}
 function placeButton(p){const cat=C[p.category],b=el('button','place');b.type='button';b.onclick=()=>openDetail(p.id);if(p.photo){const img=el('img','symbol');img.src=p.photo;img.alt='';img.loading='lazy';b.append(img)}else b.append(categoryIcon(p.category,'symbol'));const info=el('span');info.append(el('strong','',p.name+(p.favorite?' ♥':'')),el('span','sub',[p.city,cat[1],p.status==='planned'?'Bakancslista':p.date,p.demo?'Minta':null].filter(Boolean).join(' · ')));if(p.notes)info.append(el('span','notes',p.notes));b.append(info,el('span','rating',p.rating?'★ '+p.rating:''));return b}
 function renderList(target,items,empty,cta=false){const root=$(target);root.replaceChildren();if(!items.length){const div=el('div','empty',empty);if(cta){const b=el('button','','＋ Új hely');b.onclick=()=>openEditor(view==='wishlist'?{status:'planned',date:''}:{});div.append(b)}root.append(div)}else items.forEach(p=>root.append(placeButton(p)))}
-function renderNav(){for(const root of [$('desktop-nav'),$('mobile-nav')]){root.replaceChildren();for(const [id,icon,label] of NAV){const b=el('button','nav'+(view===id?' active':''));b.append(el('span','nav-icon',icon),el('span','',label));if(view===id)b.setAttribute('aria-current','page');b.onclick=()=>{
-    setView(id);
-    if(id==='map' && map) {
-        map.invalidateSize();
-        map.fitBounds([[45.72,16.08],[48.59,22.91]],{padding:[10,10],animate:false});
-        if (window.innerWidth <= 700) $('filters').scrollIntoView({block:'start'});
+function renderNav() {
+    for (const root of [$('desktop-nav'), $('mobile-nav')]) {
+        const icons = root.id === 'mobile-nav' ? $('mobile-icons')?.content : null;
+        root.replaceChildren();
+        for (const [id, icon, label] of NAV) {
+            const b = el('button', 'nav' + (view === id ? ' active' : ''));
+            const symbol = el('span', 'nav-icon');
+            symbol.setAttribute('aria-hidden', 'true');
+            symbol.append(icons?.querySelector(`[data-page="${id}"]`)?.cloneNode(true) ?? icon);
+            b.append(symbol, el('span', '', label));
+            if (view === id) b.setAttribute('aria-current', 'page');
+            b.onclick = () => {
+                setView(id);
+                if (id === 'map' && map) {
+                    map.invalidateSize();
+                    map.fitBounds([[45.72,16.08],[48.59,22.91]], {padding:[10,10], animate:false});
+                    if (window.innerWidth <= 700) $('filters').scrollIntoView({block:'start'});
+                }
+            };
+            root.append(b);
+        }
     }
-};root.append(b)}}}
+}
 function setView(v, opts = {}) {
     view = v;
     categories.clear();
