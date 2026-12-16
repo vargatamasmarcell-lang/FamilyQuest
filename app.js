@@ -383,60 +383,54 @@ setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!
 
         try {
             const servers = [
-    'https://overpass.private.coffee/api/interpreter',
-    'https://overpass-api.de/api/interpreter'
-];
+                'https://overpass.private.coffee/api/interpreter',
+                'https://overpass-api.de/api/interpreter'
+            ];
 
-let data = null;
-let lastError;
+            let data = null;
+            let lastError;
 
-for (const server of servers) {
-    if (current.signal.aborted) break;
+            for (const server of servers) {
+                if (current.signal.aborted) break;
 
-    try {
-        info.textContent = 'Helyek betöltése: ' +
-            new URL(server).hostname;
+                const attempt = new AbortController();
+                const cancelAttempt = () => attempt.abort();
+                current.signal.addEventListener('abort', cancelAttempt, { once: true });
+                const attemptTimeout = setTimeout(cancelAttempt, 45000);
 
-        const response = await fetch(server, {
-            method: 'POST',
-            body: new URLSearchParams({
-                data: overpassQuery
-            }),
-            signal: AbortSignal.any([
-                current.signal,
-                AbortSignal.timeout(45000)
-            ])
-        });
+                try {
+                    info.textContent = 'Helyek betöltése: ' + new URL(server).hostname;
 
-        if (!response.ok) {
-            throw new Error('HTTP ' + response.status);
-        }
+                    const response = await fetch(server, {
+                        method: 'POST',
+                        body: new URLSearchParams({ data: overpassQuery }),
+                        signal: attempt.signal
+                    });
 
-        const result = await response.json();
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
 
-        if (result.remark || !Array.isArray(result.elements)) {
-            throw new Error('Hiányos API-válasz');
-        }
+                    const result = await response.json();
+                    if (result.remark || !Array.isArray(result.elements)) {
+                        throw new Error('Hiányos API-válasz');
+                    }
 
-        data = result;
-        break;
+                    data = result;
+                    break;
+                } catch (error) {
+                    lastError = error;
+                } finally {
+                    clearTimeout(attemptTimeout);
+                    current.signal.removeEventListener('abort', cancelAttempt);
+                }
+            }
 
-    } catch (error) {
-        lastError = error;
-    }
-}
-
-if (!data) {
-    throw lastError || new Error('A keresés megszakadt');
-}
-
-           
+            if (!data) {
+                throw lastError || new Error('A keresés megszakadt');
+            }
 
             if (id !== requestId) return;
-
-            if (data.remark || !Array.isArray(data.elements)) {
-                throw new Error('Hiányos API-válasz');
-            }
 
             const seen = new Set();
 
@@ -516,7 +510,7 @@ if (!data) {
     };
 
     document.querySelectorAll('.version, footer').forEach(n => {
-        n.textContent = n.textContent.replace('V0.1', 'V0.2');
+        n.textContent = n.textContent.replace('V0.1', 'V0.2.1');
     });
 
     render();
