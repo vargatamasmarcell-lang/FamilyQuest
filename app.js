@@ -370,10 +370,7 @@ setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!
 
         info.textContent = 'Helyek betöltése…';
 
-        const searchBounds = bbox || '(45.7,16,48.7,23)';
-
-const overpassQuery =
-    'try {
+        try {
     const response = await fetch(
         './data/' + key + '.json',
         {
