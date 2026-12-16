@@ -1,4 +1,4 @@
-# FamilyQuest V0.4
+# FamilyQuest V0.4.1
 
 ## Közzététel GitHub Pagesen
 
@@ -44,7 +44,7 @@ Az `osmium` alapból nem ír felül meglévő köztes fájlt. Újabb futtatásn�
 ## Használat és adatvédelem
 
 - A **Térkép** menü az országos adatbázist és a saját helyeket mutatja. A kategóriagombok egyenként be- és kikapcsolhatók. Az **Összes** megszünteti a kategóriaszűrést. A **Kedvencek** külön szűrő a mentett helyekhez. A **Látható térképterület** mozgatás és nagyítás után újraszámolja a találatokat. A kategóriaadatok egy órán át a memóriában maradhatnak.
-- A főoldal **Automatikus** módban alaphelyzetben a saját helyeket mutatja. Kereséskor vagy kategória kiválasztásakor az országos adatbázisban is keres. A **Csak a mentett helyek** beállítás a saját helyekre szűkíti a találatokat. Az **Élmények** és a **Bakancslista** mindig a saját adatok között keres.
+- A **Főoldal** és a **Térkép** alapértelmezésben Magyarország összes kategóriáját megjeleníti, üres saját listával is. Az **Összes** gomb az aktuális keresési terület megtartásával kapcsolja vissza az összes kategóriát. A **Csak a mentett helyek** beállítás a saját helyekre szűkíti a találatokat. Az **Élmények** és a **Bakancslista** mindig a saját adatok között keres.
 - A keresőben kombinálhatod a hely nevét és a települést, ékezetek nélkül is, például `budapest foldalatti vasuti`. A listában legfeljebb nyolc javaslat látható. Kattintással, koppintással vagy a nyilakkal és az Enterrel nyithatsz adatlapot. Az Escape bezárja a listát. A keresés a böngészőben fut.
 - A zöld körben látható szám a közeli helyek darabszáma. Koppintásra a térkép nagyít, az egymásra eső pontoknál listát kínál. A kerek jelölőkről menthetők az új helyek. A mentett helyek csepp alakúak, a tervezettek szaggatott keretet kapnak.
 - A **Statisztika** az országos adatokhoz viszonyítja az egyedi meglátogatott helyeket kategóriánként. A számláló az OSM-azonosítót használja. A kézzel felvett helyeket azonos kategória és név mellett a legközelebbi, 100 méteren belüli névvel ellátott helyhez társítja. Ez közelítő egyezés. A tervek és mintahelyek kimaradnak. Az arány az adatbázis frissítésével változhat.
