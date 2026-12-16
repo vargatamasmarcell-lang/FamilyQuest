@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const C={zoo:['🐾','Állatkert / vadaspark','#36a85b'],food:['🍴','Étterem','#e88b36'],museum:['🏛️','Kiállítás / múzeum','#9d70e8'],nature:['🌲','Kirándulás','#2691d4'],play:['🛝','Játszótér','#eab42a'],park:['🎡','Élménypark','#e76cab'],water:['🏖️','Fürdő / strand','#2eb9b6'],hotel:['🏨','Szállás','#7e90e7'],sport:['🏎️','Sport / motorsport','#ee6667'],other:['📍','Egyéb','#8e9da5']};
 C.castle = ['🏰', 'Vár / kastély', '#bd9863'];
 const NAV=[['home','⌂','Főoldal'],['map','🗺','Térkép'],['experiences','▤','Élmények'],['wishlist','⚑','Bakancslista'],['stats','▥','Statisztika'],['settings','⚙','Beállítás']];
-const KEY='familyquest.places.v1';let places=[],view='home',query='',favoriteOnly=false,editing=null,selected=null,picking=false,draft=null,photo='',photoBusy=false,photoGeneration=0,map=null,tiles=null,markers=null,street=false,toastTimer;
+const KEY='familyquest.places.v1';let places=[],view='home',query='',favoriteOnly=false,editing=null,selected=null,picking=false,draft=null,photo='',photoBusy=false,photoGeneration=0,map=null,markers=null,toastTimer;
 let drawDiscovery = () => {};
 const categories = new Set();
 const inCategory = key => !categories.size || categories.has(key);
@@ -49,31 +49,39 @@ function save(next, restoring=false) {
 }
 function themeMode(){return document.documentElement.dataset.theme}
 try{if(localStorage.getItem('familyquest.theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}
-function setTiles() {
-    if (!map) return;
-    if (!tiles) tiles = L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19
-        }
-    ).addTo(map);
-
-    map.getPane('tilePane').style.filter =
-        themeMode() === 'dark' && !street
-        ? 'invert(100%) hue-rotate(180deg) brightness(85%) contrast(90%)'
-        : 'none';
-
-    $('map-layer').textContent =
-        street ? 'Sötét/világos térkép' : 'Utcai térkép';
-}
-function setTheme(){ $('theme').textContent=themeMode()==='light'?'☾':'☀';document.querySelector('meta[name=theme-color]').content=themeMode()==='light'?'#f4f7f2':'#101715';setTiles() }
+function setTheme(){ $('theme').textContent=themeMode()==='light'?'☾':'☀';document.querySelector('meta[name=theme-color]').content=themeMode()==='light'?'#f4f7f2':'#101715' }
 $('theme').onclick=()=>{document.documentElement.dataset.theme=themeMode()==='dark'?'light':'dark';try{localStorage.setItem('familyquest.theme',themeMode())}catch(e){}setTheme()};
-function initMap(){if(!window.L){$('map').textContent='A térkép most nem elérhető. Internetkapcsolat szükséges; a helyek koordinátákkal továbbra is menthetők.';return}map=L.map('map',{worldCopyJump:true}).setView([47.16,19.5],7);setTiles();markers=L.layerGroup().addTo(map);map.on('click',e=>{if(!picking)return;const data=draft||{},id=editing;resetPick();drawDiscovery();openEditor({...data,lat:e.latlng.lat.toFixed(6),lng:e.latlng.lng.toFixed(6)},id)})}
-function resetPick(){picking=false;draft=null;if(map)map.getContainer().style.cursor='';$('map-note').textContent='A szaggatott keretű jelölők a tervezett helyek.';$('pick').textContent='📍 Hely kijelölése'}
+function initMap() {
+    if (!window.L) {
+        $('map').textContent = 'A térkép most nem elérhető. A helyek koordinátákkal továbbra is menthetők.';
+        return;
+    }
+    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    map = L.map('map', {
+        worldCopyJump:true, zoomControl:false, minZoom:2, maxZoom:19,
+        zoomAnimation:animate, fadeAnimation:animate, markerZoomAnimation:animate
+    });
+    map.fitBounds([[45.72,16.08],[48.59,22.91]], {padding:[10,10],maxZoom:7,animate:false});
+    setupMapControls(map);
+    markers = L.layerGroup().addTo(map);
+    map.on('click', e => {
+        if (!picking) return;
+        const data = draft || {}, id = editing;
+        resetPick();
+        drawDiscovery();
+        openEditor({...data,lat:e.latlng.lat.toFixed(6),lng:e.latlng.lng.toFixed(6)}, id);
+    });
+}
+function resetPick() {
+    picking = false;
+    draft = null;
+    if (map) map.getContainer().style.cursor = '';
+    $('map-note').textContent = 'A szaggatott keretű jelölők a tervezett helyek.';
+    $('pick').replaceChildren(mapIcon('pin'),'Hely kijelölése');
+}
 function filtered(){return places.filter(p=>inCategory(p.category)&&matches(normalize([p.name,p.city,p.notes].join(' ')))&&(!favoriteOnly||p.favorite)&&(view!=='wishlist'||p.status==='planned')&&(view!=='experiences'||p.status==='visited'))}
 function sorted(a){return [...a].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created)}
-function placeButton(p){const cat=C[p.category],b=el('button','place');b.type='button';b.onclick=()=>openDetail(p.id);if(p.photo){const img=el('img','symbol');img.src=p.photo;img.alt='';img.loading='lazy';b.append(img)}else b.append(el('span','symbol',cat[0]));const info=el('span');info.append(el('strong','',p.name+(p.favorite?' ♥':'')),el('span','sub',[p.city,cat[1],p.status==='planned'?'Bakancslista':p.date,p.demo?'Minta':null].filter(Boolean).join(' · ')));if(p.notes)info.append(el('span','notes',p.notes));b.append(info,el('span','rating',p.rating?'★ '+p.rating:''));return b}
+function placeButton(p){const cat=C[p.category],b=el('button','place');b.type='button';b.onclick=()=>openDetail(p.id);if(p.photo){const img=el('img','symbol');img.src=p.photo;img.alt='';img.loading='lazy';b.append(img)}else b.append(categoryIcon(p.category,'symbol'));const info=el('span');info.append(el('strong','',p.name+(p.favorite?' ♥':'')),el('span','sub',[p.city,cat[1],p.status==='planned'?'Bakancslista':p.date,p.demo?'Minta':null].filter(Boolean).join(' · ')));if(p.notes)info.append(el('span','notes',p.notes));b.append(info,el('span','rating',p.rating?'★ '+p.rating:''));return b}
 function renderList(target,items,empty,cta=false){const root=$(target);root.replaceChildren();if(!items.length){const div=el('div','empty',empty);if(cta){const b=el('button','','＋ Új hely');b.onclick=()=>openEditor(view==='wishlist'?{status:'planned',date:''}:{});div.append(b)}root.append(div)}else items.forEach(p=>root.append(placeButton(p)))}
 function renderNav(){for(const root of [$('desktop-nav'),$('mobile-nav')]){root.replaceChildren();for(const [id,icon,label] of NAV){const b=el('button','nav'+(view===id?' active':''));b.append(el('span','nav-icon',icon),el('span','',label));if(view===id)b.setAttribute('aria-current','page');b.onclick=()=>{
     setView(id);
@@ -100,7 +108,7 @@ $('metrics').replaceChildren();for(const [icon,num,label,action] of [['📍',vis
 renderFilters();
 show('dashboard',['home','map','experiences','wishlist'].includes(view));show('map-panel',view==='home'||view==='map');show('list-panel',view!=='map');show('lower',view==='home'||view==='stats');show('goals-panel',view==='home');show('settings',view==='settings');show('metrics',view!=='settings');show('filters',['home','map','experiences','wishlist'].includes(view));show('all-places',view==='home');show('search',['home','map','experiences','wishlist'].includes(view));$('dashboard').classList.toggle('single',view!=='home');$('lower').classList.toggle('single',view==='stats');
 const items=filtered();$('list-title').textContent=view==='wishlist'?'Tervezett helyek':view==='experiences'?'Meglátogatott helyek':favoriteOnly?'Kedvenc helyek':'Legutóbbi élmények';renderList('places',view==='home'&&!favoriteOnly?sorted(items.filter(p=>p.status==='visited')).slice(0,5):sorted(items),'Nincs megjeleníthető hely. Adj hozzá egy új élményt!',true);renderList('goals',sorted(items.filter(p=>p.status==='planned')).slice(0,4),'Még nincs célpont a bakancslistán.');
-$('bars').replaceChildren();for(const [key,c] of Object.entries(C)){const n=visited.filter(p=>p.category===key).length;if(!n)continue;const row=el('div','barrow'),track=el('div','track'),bar=el('div','bar');bar.style.width=(100*n/visited.length)+'%';bar.style.background=c[2];track.append(bar);row.append(el('span','',c[0]+' '+c[1]),track,el('span','',n));$('bars').append(row)}if(!visited.length)$('bars').append(el('p','muted','Az első látogatás után megjelennek a statisztikák.'));
+$('bars').replaceChildren();for(const [key,c] of Object.entries(C)){const n=visited.filter(p=>p.category===key).length;if(!n)continue;const row=el('div','barrow'),track=el('div','track'),bar=el('div','bar');bar.style.width=(100*n/visited.length)+'%';bar.style.background=c[2];track.append(bar);row.append(categoryLabel(key,c[1]),track,el('span','',n));$('bars').append(row)}if(!visited.length)$('bars').append(el('p','muted','Az első látogatás után megjelennek a statisztikák.'));
 $('achievements').replaceChildren();for(const [label,unlocked] of [['🧭 Első kaland',visited.length>=1],['🐾 Állatbarát',visited.filter(p=>p.category==='zoo').length>=3],['🍴 Ínyenc',visited.filter(p=>p.category==='food').length>=5],['🏆 Felfedező',cities.size>=10]])$('achievements').append(el('span','achievement'+(unlocked?'':' locked'),label+(unlocked?' ✓':' 🔒')));
 show('progress',view==='stats');
 show('search-box',['home','map','experiences','wishlist'].includes(view));
@@ -111,9 +119,10 @@ drawDiscovery();
 function renderFilters() {
     const root = $('filters');
     if (!root.childElementCount) {
-        for (const [key,label] of [['favorites','♥ Kedvencek'], ['all','Összes'],
-            ...Object.entries(C).map(([k,c]) => [k,c[0]+' '+c[1]])]) {
-            const button = el('button','chip',label);
+        for (const [key,label] of [['favorites','Kedvencek'], ['all','Összes'],
+            ...Object.entries(C).map(([k,c]) => [k,c[1]])]) {
+            const button = el('button','chip');
+            button.append(categoryIcon(key), label);
             button.dataset.key = key;
             button.onclick = () => {
                 if (key === 'favorites') favoriteOnly = !favoriteOnly;
@@ -136,8 +145,8 @@ function renderFilters() {
 function renderPhoto(){show('photo-preview',!!photo);if(photo)$('preview-img').src=photo;else $('preview-img').removeAttribute('src')}
 function openEditor(p={},id=null){editing=id;const f=$('place-form');f.reset();photoGeneration++;photoBusy=false;$('save').disabled=false;$('form-error').textContent='';$('editor-title').textContent=id?'Hely szerkesztése':'Új hely hozzáadása';const values={name:'',city:'',category:'other',status:view==='wishlist'?'planned':'visited',date:view==='wishlist'?'':today(),rating:0,lat:'',lng:'',notes:'',favorite:false,...p};for(const [k,v] of Object.entries(values)){const input=f.elements.namedItem(k);if(input){if(input.type==='checkbox')input.checked=Boolean(v);else input.value=v}}photo=safePhoto(p.photo);renderPhoto();if(!$('editor').open)$('editor').showModal()}
 function readDraft(){const f=$('place-form');return {...Object.fromEntries(new FormData(f)),favorite:f.elements.favorite.checked,photo}}
-function startPick(data=null,id=null){if(!map){notify('A térkép nem elérhető. Add meg a koordinátákat.');return}if($('editor').open)$('editor').close();setView('map',{saved:true});draft=data;editing=id;picking=true;drawDiscovery();map.getContainer().style.cursor='crosshair';$('map-note').textContent='Kattints vagy koppints a kívánt helyre!';$('pick').textContent='✕ Kijelölés megszakítása';notify('Válassz helyet a térképen.')}
-function openDetail(id){const p=places.find(x=>x.id===id);if(!p)return;selected=id;$('detail-title').textContent=C[p.category][0]+' '+p.name;const d=$('detail-content');d.replaceChildren();if(p.photo){const img=el('img','detail-image');img.src=p.photo;img.alt=p.name+' – saját fotó';d.append(img)}for(const [label,value] of [['Település',p.city],['Kategória',C[p.category][1]],['Állapot',p.status==='visited'?'Meglátogattuk':'Bakancslista'],['Dátum',p.date],['Értékelés',p.rating?'★'.repeat(p.rating):'Nincs'],['Kedvenc',p.favorite?'Igen':'Nem'],['Koordináták',p.lat.toFixed(5)+', '+p.lng.toFixed(5)],['Megjegyzés',p.notes],['Adat',p.demo?'Mintahely':'']]){if(!value)continue;const row=el('div','detail-row');row.append(el('div','muted',label),el('div','detail-notes',value));d.append(row)}const actions=el('div','button-row');const fav=el('button','',p.favorite?'♥ Kedvenc eltávolítása':'♡ Kedvencnek jelölés');fav.onclick=()=>{if(save(places.map(x=>x.id===id?{...x,favorite:!x.favorite}:x)))openDetail(id)};actions.append(fav);if(p.status==='planned'){const visited=el('button','primary','✓ Meglátogattuk');visited.onclick=()=>{if(save(places.map(x=>x.id===id?{...x,status:'visited',date:today()}:x)))openDetail(id)};actions.append(visited)}d.append(actions);if(!$('detail').open)$('detail').showModal()}
+function startPick(data=null,id=null){if(!map){notify('A térkép nem elérhető. Add meg a koordinátákat.');return}if($('editor').open)$('editor').close();setView('map',{saved:true});draft=data;editing=id;picking=true;drawDiscovery();map.getContainer().style.cursor='crosshair';$('map-note').textContent='Kattints vagy koppints a kívánt helyre!';$('pick').replaceChildren(mapIcon('close'),'Kijelölés megszakítása');notify('Válassz helyet a térképen.')}
+function openDetail(id){const p=places.find(x=>x.id===id);if(!p)return;selected=id;$('detail-title').replaceChildren(categoryIcon(p.category),' '+p.name);const d=$('detail-content');d.replaceChildren();if(p.photo){const img=el('img','detail-image');img.src=p.photo;img.alt=p.name+' – saját fotó';d.append(img)}for(const [label,value] of [['Település',p.city],['Kategória',C[p.category][1]],['Állapot',p.status==='visited'?'Meglátogattuk':'Bakancslista'],['Dátum',p.date],['Értékelés',p.rating?'★'.repeat(p.rating):'Nincs'],['Kedvenc',p.favorite?'Igen':'Nem'],['Koordináták',p.lat.toFixed(5)+', '+p.lng.toFixed(5)],['Megjegyzés',p.notes],['Adat',p.demo?'Mintahely':'']]){if(!value)continue;const row=el('div','detail-row');row.append(el('div','muted',label),el('div','detail-notes',value));d.append(row)}const actions=el('div','button-row');const fav=el('button','',p.favorite?'♥ Kedvenc eltávolítása':'♡ Kedvencnek jelölés');fav.onclick=()=>{if(save(places.map(x=>x.id===id?{...x,favorite:!x.favorite}:x)))openDetail(id)};actions.append(fav);if(p.status==='planned'){const visited=el('button','primary','✓ Meglátogattuk');visited.onclick=()=>{if(save(places.map(x=>x.id===id?{...x,status:'visited',date:today()}:x)))openDetail(id)};actions.append(visited)}d.append(actions);if(!$('detail').open)$('detail').showModal()}
 for(const [key,c] of Object.entries(C)){const o=el('option','',c[0]+' '+c[1]);o.value=key;$('category').append(o)}
 $('photo-input').onchange=async e=>{const file=e.target.files[0];if(!file)return;const gen=++photoGeneration;photoBusy=true;$('save').disabled=true;$('form-error').textContent='';try{if(file.size>25000000)throw Error('A fotó túl nagy (max. 25 MB).');const bitmap=await createImageBitmap(file);try{const scale=Math.min(1,1000/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/jpeg',.72);if(!safePhoto(data))throw Error('Nem sikerült tömöríteni a fotót.');if(gen===photoGeneration){photo=data;renderPhoto()}}finally{bitmap.close()}}catch(err){if(gen===photoGeneration)$('form-error').textContent=err.message||'A kép nem olvasható.'}finally{if(gen===photoGeneration){photoBusy=false;$('save').disabled=false;e.target.value=''}}};
 $('remove-photo').onclick=()=>{photoGeneration++;photoBusy=false;$('save').disabled=false;photo='';renderPhoto()};
@@ -146,7 +155,7 @@ $('add').onclick=()=>openEditor();document.querySelectorAll('[data-close]').forE
 $('delete').onclick=()=>{const p=places.find(x=>x.id===selected);if(p&&confirm('Biztosan törlöd ezt a helyet: '+p.name+'?')&&save(places.filter(x=>x.id!==selected))){$('detail').close();notify('Hely törölve.')}};
 $('show-map').onclick=()=>{const p=places.find(x=>x.id===selected);$('detail').close();setView('map',{saved:true});if(map&&p)map.setView([p.lat,p.lng],14);else notify('A térkép nem elérhető.')};
 function gps(inEditor){if(!navigator.geolocation){notify('A helymeghatározás nem támogatott.');return}const data=inEditor?readDraft():draft||{},id=inEditor?editing:picking?editing:null;const button=$(inEditor?'editor-gps':'gps');button.disabled=true;navigator.geolocation.getCurrentPosition(pos=>{button.disabled=false;const {latitude,longitude}=pos.coords;if(map)map.setView([latitude,longitude],14);resetPick();drawDiscovery();if(inEditor&&$('editor').open){$('place-form').elements.lat.value=latitude.toFixed(6);$('place-form').elements.lng.value=longitude.toFixed(6)}else if(!inEditor)openEditor({...data,lat:latitude.toFixed(6),lng:longitude.toFixed(6)},id)},()=>{button.disabled=false;notify('A GPS nem elérhető vagy nincs engedélyezve.')},{timeout:12000,enableHighAccuracy:true})}
-$('gps').onclick=()=>gps(false);$('editor-gps').onclick=()=>gps(true);$('map-layer').onclick=()=>{street=!street;setTiles()};
+$('gps').onclick=()=>gps(false);$('editor-gps').onclick=()=>gps(true);
 $('all-places').onclick=()=>setView('experiences');$('all-goals').onclick=()=>setView('wishlist');$('search').oninput=e=>{query=normalize(e.target.value);render()};
 $('export').onclick=()=>{
     if (unreadable && originalBackup === null) {

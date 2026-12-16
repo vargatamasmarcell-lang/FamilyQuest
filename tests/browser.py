@@ -4,16 +4,13 @@ import shutil
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright, expect
 
 from auth_browser import check_auth
+from map_browser import check_styles
 
 KEY = 'familyquest.places.v1'
-LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
-ASSETS = {name: urlopen(LEAFLET + name, timeout=30).read()
-          for name in ['leaflet.css', 'leaflet.js']}
 TILE = Path('icons/icon-192.png').read_bytes()
 
 
@@ -22,12 +19,21 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
-def mock_map(page):
-    page.route(LEAFLET + '*', lambda route: route.fulfill(
-        body=ASSETS[route.request.url.split('/')[-1]],
-        content_type='text/css' if route.request.url.endswith('.css') else 'text/javascript'))
+def mock_tiles(page):
     page.route('https://tile.openstreetmap.org/**',
                lambda route: route.fulfill(body=TILE, content_type='image/png'))
+
+
+def mock_map(page):
+    # A teljes korábbi tesztsor WebGL nélküli eszközt is lefed.
+    page.add_init_script("""{
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+            return type.includes('webgl') ? null : original.call(this,type,...args);
+        };
+    }""")
+    mock_tiles(page)
+    page.route('https://tiles.openfreemap.org/**', lambda route: route.abort())
 
 
 def check(browser, url, width, height):
@@ -61,6 +67,8 @@ def check(browser, url, width, height):
     page.goto(url)
     page.wait_for_function('window.L && document.querySelector(".discovery")')
     page.wait_for_function('navigator.serviceWorker.controller !== null')
+    expect(page.locator('#map-frame')).to_have_attribute('data-basemap', 'osm')
+    expect(page.locator('.leaflet-tile-loaded').first).to_be_attached()
     # Üres tárhellyel is az egész ország látszik, kiválasztás után is.
     country_count = sum(counts.values())
     expect(category('all')).to_have_attribute('aria-pressed', 'true')
@@ -246,9 +254,10 @@ if __name__ == '__main__':
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         chrome = shutil.which('google-chrome') or shutil.which('chromium')
-        browser = pw.chromium.launch(executable_path=chrome)
+        browser = pw.chromium.launch(executable_path=chrome, args=['--enable-unsafe-swiftshader'])
         for size in [(1366, 850), (390, 844)]:
             url = f'http://127.0.0.1:{server.server_port}/'
+            check_styles(browser, url, *size, mock_tiles)
             check(browser, url, *size)
             check_auth(browser, url, *size, mock_map, KEY)
         browser.close()

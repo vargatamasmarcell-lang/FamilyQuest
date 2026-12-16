@@ -49,7 +49,7 @@
         const popup = el('div');
 
         popup.append(
-            el('strong', '', C[p.category][0] + ' ' + p.name),
+            categoryLabel(p.category, p.name, 'strong'),
             el('p', '', 'Még nem mentett hely')
         );
 
@@ -160,10 +160,10 @@
         const linked = linkedPlaces(groups.flatMap(g => g.value || []));
         groups.forEach((group, i) => {
             const key = keys[i];
-            const [emoji, label, color] = C[key];
+            const [, label, color] = C[key];
             const row = el('div', 'ratio');
             row.dataset.key = key;
-            row.append(el('span', '', emoji + ' ' + label));
+            row.append(categoryLabel(key,label));
             if (group.status === 'fulfilled') {
                 const total = group.value.length;
                 const count = group.value.filter(p => linked.get(p.id)?.status === 'visited').length;
@@ -191,20 +191,20 @@
             content = makePopup(p);
         } else {
             content = el('div');
-            content.append(el('strong', '', p.name), el('div', '', p.city || C[p.category][1]));
+            content.append(categoryLabel(p.category,p.name,'strong'), el('div', '', p.city || C[p.category][1]));
             const details = el('button', '', 'Részletek');
             details.onclick = () => openDetail(p.id);
             content.append(details);
         }
-        L.popup({maxWidth: 210, maxHeight: 208, offset: [0,-12]})
+        L.popup({maxWidth: 210, maxHeight: 208, offset: [0,-12], autoPanPaddingTopLeft:[10,64], autoPanPaddingBottomRight:[10,24]})
             .setLatLng(p).setContent(content).openOn(map);
     }
 
     function pointMarker(p) {
-        const [emoji,,color] = C[p.category];
+        const [,,color] = C[p.category];
         const pin = el('div', 'pin' + (p.status === 'planned' ? ' planned' : ''));
         pin.style.setProperty('--pin',color);
-        pin.append(el('span','',emoji));
+        pin.append(mapIcon(p.category));
         const icon = L.divIcon({
             className: 'custom-pin' + (p.url ? ' unsaved' : ''),
             html: pin, iconSize:[34,34], iconAnchor:[17,34]
@@ -217,7 +217,7 @@
         const [lng, lat] = feature.geometry.coordinates;
         const size = count >= 1000 ? 50 : count >= 100 ? 44 : 38;
         const icon = L.divIcon({
-            className:'cluster', html:String(count), iconSize:[size,size]
+            className:'cluster', html:el('span','',String(count)), iconSize:[size,size]
         });
         return L.marker([lat,lng], {icon, title:count + ' hely'}).on('click', () => {
             const zoom = index.getClusterExpansionZoom(id);
@@ -229,11 +229,11 @@
             const list = el('div','cluster-list');
             for (const f of index.getLeaves(id, Infinity)) {
                 const place = f.properties;
-                const item = el('button','',C[place.category][0] + ' ' + place.name);
+                const item = categoryLabel(place.category, place.name, 'button');
                 item.onclick = () => popupAt(place);
                 list.append(item);
             }
-            L.popup({maxHeight:190,maxWidth:210}).setLatLng([lat,lng]).setContent(list).openOn(map);
+            L.popup({maxHeight:190,maxWidth:210,autoPanPaddingTopLeft:[10,64],autoPanPaddingBottomRight:[10,24]}).setLatLng([lat,lng]).setContent(list).openOn(map);
         });
     }
 
@@ -256,7 +256,7 @@
         const points = visible.map(p => ({
             type: 'Feature', properties: p, geometry: {type:'Point', coordinates:[p.lng,p.lat]}
         }));
-        index = new Supercluster({radius:100, maxZoom:19}).load(points);
+        index = new Supercluster({radius:124, maxZoom:map.getMaxZoom()}).load(points);
         paint();
         const summary = visible.length.toLocaleString('hu-HU') + ' hely';
         info.textContent = failures.length ? summary + ' · Nem elérhető: ' + failures.join(', ')
@@ -299,11 +299,11 @@
             option.id = 'suggestion-' + i;
             option.setAttribute('role','option');
             option.tabIndex = -1;
-            const [emoji,label] = C[p.category];
+            const [,label] = C[p.category];
             const text = el('span');
             text.append(el('strong','',p.name),
                 el('small','muted',[p.city,label,p.url ? '' : 'Mentett'].filter(Boolean).join(' · ')));
-            option.append(el('span','',emoji),text);
+            option.append(categoryIcon(p.category),text);
             option.onmousedown = e => e.preventDefault();
             option.onclick = () => choose(p);
             menu.append(option);

@@ -1,0 +1,4 @@
+# A böngészős függőségek az eredeti kiadás bájtjait és sortöréseit őrzik.
+vendor/** -text linguist-vendored
+vendor/leaflet.css whitespace=cr-at-eol
+vendor/leaflet.LICENSE whitespace=cr-at-eol
