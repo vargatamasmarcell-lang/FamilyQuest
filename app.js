@@ -373,67 +373,37 @@ setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!
         const searchBounds = bbox || '(45.7,16,48.7,23)';
 
 const overpassQuery =
-    '[out:json][timeout:25];' +
-    'area["ISO3166-1"="HU"]["admin_level"="2"]->.hu;' +
-    '(' +
-    types[key][1].map(tag =>
-        'nwr' + tag +
-        '["access"!~"^(private|no)$"]' +
-        searchBounds +
-        '(area.hu);'
-    ).join('') +
-    ');out center 801;';
+    'try {
+    const response = await fetch(
+        './data/' + key + '.json',
+        {
+            signal: current.signal,
+            cache: 'no-cache'
+        }
+    );
 
-        try {
-            const servers = [
-                'https://overpass.private.coffee/api/interpreter',
-                'https://overpass-api.de/api/interpreter'
-            ];
+    if (!response.ok) {
+        throw new Error(
+            'Adatbázis nem elérhető: HTTP ' +
+            response.status
+        );
+    }
 
-            let data = null;
-            let lastError;
+    const data = await response.json();
 
-            for (const server of servers) {
-                if (current.signal.aborted) break;
+    if (!Array.isArray(data.elements)) {
+        throw new Error('Hibás adatfájl');
+    }
 
-                const attempt = new AbortController();
-                const cancelAttempt = () => attempt.abort();
-                current.signal.addEventListener('abort', cancelAttempt, { once: true });
-                const attemptTimeout = setTimeout(cancelAttempt, 45000);
+    if (id !== requestId) return;
 
-                try {
-                    info.textContent = 'Helyek betöltése: ' + new URL(server).hostname;
+    if (local) {
+        const b = map.getBounds();
 
-                    const response = await fetch(server, {
-                        method: 'POST',
-                        body: new URLSearchParams({ data: overpassQuery }),
-                        signal: attempt.signal
-                    });
-
-                    if (!response.ok) {
-                        throw new Error('HTTP ' + response.status);
-                    }
-
-                    const result = await response.json();
-                    if (result.remark || !Array.isArray(result.elements)) {
-                        throw new Error('Hiányos API-válasz');
-                    }
-
-                    data = result;
-                    break;
-                } catch (error) {
-                    lastError = error;
-                } finally {
-                    clearTimeout(attemptTimeout);
-                    current.signal.removeEventListener('abort', cancelAttempt);
-                }
-            }
-
-            if (!data) {
-                throw lastError || new Error('A keresés megszakadt');
-            }
-
-            if (id !== requestId) return;
+        data.elements = data.elements.filter(p =>
+            b.contains([p.lat, p.lon])
+        );
+    }
 
             const seen = new Set();
 
