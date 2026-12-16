@@ -6,170 +6,73 @@ on:
     - cron: '0 3 * * 1'
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: familyquest-pages
-  cancel-in-progress: false
+  group: familyquest-pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: JavaScript és alkalmazásfájlok ellenőrzése
+        run: |
+          node --check app.js
+          node --check sw.js
+          python3 tests/check.py
 
       - name: Eszközök telepítése
         run: |
           sudo apt-get update
           sudo apt-get install -y osmium-tool
-          python -m pip install osmium shapely
+          python3 -m pip install osmium shapely playwright
 
       - name: Magyarország adatainak letöltése
         run: |
-          curl -fL --retry 3 \
+          curl -fL --retry 3 --connect-timeout 30 \
             https://download.geofabrik.de/europe/hungary-latest.osm.pbf \
             -o /tmp/hungary.osm.pbf
 
-      - name: Helyszínek szűrése
+      - name: Helyszínek szűrése és a hét kategória előállítása
         run: |
-          osmium tags-filter /tmp/hungary.osm.pbf \
-            nwr/tourism=zoo,aquarium,theme_park,museum,gallery \
-            nwr/historic=castle,palace \
-            nwr/amenity=restaurant,public_bath \
-            nwr/leisure=playground,water_park,swimming_area,beach_resort,amusement_park,sports_centre \
-            -o /tmp/places.osm.pbf
+          sh scripts/filter.sh /tmp/hungary.osm.pbf /tmp/places.osm.pbf
+          python3 scripts/generate.py /tmp/places.osm.pbf data
+          python3 tests/check.py data
 
-      - name: JSON adatbázis létrehozása
+      - name: Asztali és mobilos böngészőteszt
+        run: python3 tests/browser.py
+
+      - name: Publikus fájlok összegyűjtése
         run: |
-          mkdir -p data
-          python <<'PY'
-          import osmium
-          import json
-          from shapely.geometry import shape
-          from datetime import datetime, timezone
-
-          keys = [
-              "zoo", "castle", "food",
-              "park", "play", "water", "museum"
-          ]
-
-          places = {key: {} for key in keys}
-          factory = osmium.geom.GeoJSONFactory()
-
-          def category(t):
-              if t.get("access") in ("private", "no"):
-                  return None
-              if t.get("tourism") in ("zoo", "aquarium"):
-                  return "zoo"
-              if t.get("historic") in ("castle", "palace"):
-                  return "castle"
-              if t.get("amenity") == "restaurant":
-                  return "food"
-              if t.get("tourism") == "theme_park" or t.get("leisure") == "amusement_park":
-                  return "park"
-              if t.get("leisure") == "playground":
-                  return "play"
-              if t.get("leisure") in ("water_park", "swimming_area", "beach_resort"):
-                  return "water"
-              if t.get("amenity") == "public_bath":
-                  return "water"
-              if t.get("leisure") == "sports_centre" and "swimming" in t.get("sport", "").split(";"):
-                  return "water"
-              if t.get("tourism") in ("museum", "gallery"):
-                  return "museum"
-              return None
-
-          def add(kind, oid, tags, lat, lon):
-              t = dict(tags)
-              key = category(t)
-              if not key:
-                  return
-              places[key][f"{kind}:{oid}"] = {
-                  "type": kind,
-                  "id": oid,
-                  "lat": round(lat, 6),
-                  "lon": round(lon, 6),
-                  "tags": t
-              }
-
-          class Handler(osmium.SimpleHandler):
-              def node(self, n):
-                  if category(dict(n.tags)) and n.location.valid():
-                      add("node", n.id, n.tags,
-                          n.location.lat, n.location.lon)
-
-              def way(self, w):
-                  if not category(dict(w.tags)):
-                      return
-                  pts = [
-                      (n.location.lat, n.location.lon)
-                      for n in w.nodes
-                      if n.location.valid()
-                  ]
-                  if pts:
-                      add("way", w.id, w.tags,
-                          sum(p[0] for p in pts) / len(pts),
-                          sum(p[1] for p in pts) / len(pts))
-
-              def area(self, a):
-                  if not category(dict(a.tags)):
-                      return
-                  try:
-                      geom = shape(json.loads(
-                          factory.create_multipolygon(a)
-                      ))
-                      p = geom.representative_point()
-                      kind = "way" if a.from_way() else "relation"
-                      add(kind, a.orig_id(), a.tags, p.y, p.x)
-                  except Exception:
-                      pass
-
-          Handler().apply_file(
-              "/tmp/places.osm.pbf",
-              locations=True
-          )
-
-          if not places["zoo"]:
-              raise RuntimeError("Hiányos adatbázis")
-
-          for key, items in places.items():
-              with open(f"data/{key}.json", "w", encoding="utf-8") as f:
-                  json.dump({
-                      "source": "OpenStreetMap contributors",
-                      "license": "ODbL-1.0",
-                      "updated": datetime.now(timezone.utc).isoformat(),
-                      "elements": list(items.values())
-                  }, f, ensure_ascii=False, separators=(",", ":"))
-              print(key, len(items))
-
-          with open("data/LICENSE.txt", "w") as f:
-              f.write(
-                  "Data: OpenStreetMap contributors\n"
-                  "Source: Geofabrik Hungary extract\n"
-                  "License: ODbL 1.0\n"
-                  "https://www.openstreetmap.org/copyright\n"
-              )
-          PY
-
-      - uses: actions/configure-pages@v5
+          mkdir _site
+          cp -r index.html app.js style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
       - name: Publikálás
         id: deployment
         uses: actions/deploy-pages@v4
