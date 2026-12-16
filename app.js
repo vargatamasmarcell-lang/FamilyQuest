@@ -361,7 +361,7 @@ setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!
         controller = current;
 
         const timeout = setTimeout(
-            () => current.abort(), 40000
+            () => current.abort(), 100000
         );
 
         load.disabled = true;
@@ -371,7 +371,7 @@ setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!
         info.textContent = 'Helyek betöltése…';
 
         const overpassQuery =
-            '[out:json][timeout:25];' +
+            '[out:json][timeout:35];' +
             'area["ISO3166-1"="HU"]["admin_level"="2"]->.hu;' +
             '(' +
             types[key][1].map(tag =>
@@ -382,20 +382,53 @@ setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!
             ');out center 801;';
 
         try {
-            const response = await fetch(
-                'https://overpass-api.de/api/interpreter',
-                {
-                    method: 'POST',
-                    body: new URLSearchParams({
-                        data: overpassQuery
-                    }),
-                    signal: current.signal
-                }
-            );
+            const servers = [
+    'https://overpass.private.coffee/api/interpreter',
+    'https://overpass-api.de/api/interpreter'
+];
 
-            if (!response.ok) {
-                throw new Error('HTTP ' + response.status);
-            }
+let data = null;
+let lastError;
+
+for (const server of servers) {
+    if (current.signal.aborted) break;
+
+    try {
+        info.textContent = 'Helyek betöltése: ' +
+            new URL(server).hostname;
+
+        const response = await fetch(server, {
+            method: 'POST',
+            body: new URLSearchParams({
+                data: overpassQuery
+            }),
+            signal: AbortSignal.any([
+                current.signal,
+                AbortSignal.timeout(45000)
+            ])
+        });
+
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+
+        const result = await response.json();
+
+        if (result.remark || !Array.isArray(result.elements)) {
+            throw new Error('Hiányos API-válasz');
+        }
+
+        data = result;
+        break;
+
+    } catch (error) {
+        lastError = error;
+    }
+}
+
+if (!data) {
+    throw lastError || new Error('A keresés megszakadt');
+}
 
             const data = await response.json();
 
