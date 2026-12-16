@@ -370,16 +370,19 @@ setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!
 
         info.textContent = 'Helyek betöltése…';
 
-        const overpassQuery =
-            '[out:json][timeout:35];' +
-            'area["ISO3166-1"="HU"]["admin_level"="2"]->.hu;' +
-            '(' +
-            types[key][1].map(tag =>
-                'nwr' + tag +
-                '["access"!~"^(private|no)$"]' +
-                '(area.hu)' + bbox + ';'
-            ).join('') +
-            ');out center 801;';
+        const searchBounds = bbox || '(45.7,16,48.7,23)';
+
+const overpassQuery =
+    '[out:json][timeout:25];' +
+    'area["ISO3166-1"="HU"]["admin_level"="2"]->.hu;' +
+    '(' +
+    types[key][1].map(tag =>
+        'nwr' + tag +
+        '["access"!~"^(private|no)$"]' +
+        searchBounds +
+        '(area.hu);'
+    ).join('') +
+    ');out center 801;';
 
         try {
             const servers = [
