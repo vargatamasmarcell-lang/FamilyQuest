@@ -261,9 +261,7 @@
         const summary = visible.length.toLocaleString('hu-HU') + ' hely';
         info.textContent = failures.length ? summary + ' · Nem elérhető: ' + failures.join(', ')
             : picking ? 'Koppints a kívánt helyre.'
-            : scope.value === 'auto' && !query && !categories.size && !favoriteOnly
-                ? summary + ' · Keress vagy válassz kategóriát az országos helyekhez.'
-                : summary + (visible.length > 1 ? ' · A számokra koppintva nagyíthatsz.' : '');
+            : summary + (visible.length > 1 ? ' · A számokra koppintva nagyíthatsz.' : '');
         show('retry', !!failures.length);
         suggest();
     }
@@ -355,9 +353,8 @@
         map?.closePopup();
         const stats = view === 'stats';
         if (!stats && (!onMap() || !map)) return;
-        const discover = scope.value === 'auto' ? !!query || categories.size > 0
-            : scope.value !== 'saved';
-        const needed = stats ? keys : discover && !favoriteOnly && !picking ? keys.filter(inCategory) : [];
+        const discover = scope.value !== 'saved' && !favoriteOnly && !picking;
+        const needed = stats ? keys : discover ? keys.filter(inCategory) : [];
         searching = true;
         if (stats) $('ratios').textContent = 'Statisztika betöltése…';
         else {

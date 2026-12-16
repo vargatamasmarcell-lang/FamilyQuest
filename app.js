@@ -83,7 +83,18 @@ function renderNav(){for(const root of [$('desktop-nav'),$('mobile-nav')]){root.
         if (window.innerWidth <= 700) $('filters').scrollIntoView({block:'start'});
     }
 };root.append(b)}}}
-function setView(v,opts={}){view=v;categories.clear();query='';favoriteOnly=!!opts.favorite;$('search').value='';$('scope').value=v==='home'?'auto':v==='map'&&!opts.saved?'country':'saved';resetPick();editing=null;render();window.scrollTo({top:0,behavior:'auto'})}
+function setView(v, opts = {}) {
+    view = v;
+    categories.clear();
+    query = '';
+    favoriteOnly = !!opts.favorite;
+    $('search').value = '';
+    $('scope').value = opts.saved ? 'saved' : 'country';
+    resetPick();
+    editing = null;
+    render();
+    window.scrollTo({top: 0, behavior: 'auto'});
+}
 function render(){const visited=places.filter(p=>p.status==='visited'),planned=places.filter(p=>p.status==='planned'),cities=new Set(visited.map(p=>p.city.toLocaleLowerCase('hu')).filter(Boolean));renderNav();const titles={home:['Üdv újra, Család! 👋','Minden közös kaland egy helyen.'],map:['Élménytérkép','Fedezd fel a már meglátogatott és tervezett helyeket.'],experiences:['Élményeink','A közös kalandok naplója.'],wishlist:['Bakancslista','A következő családi kalandok.'],stats:['Statisztikák','Így fedezitek fel a világot.'],settings:['Beállítások','Helyi adatok kezelése.']}[view];$('page-title').textContent=titles[0];$('page-subtitle').textContent=titles[1];
 $('metrics').replaceChildren();for(const [icon,num,label,action] of [['📍',visited.length,'Meglátogatott hely',()=>setView('experiences')],['🏙️',cities.size,'Település',()=>setView('stats')],['🚩',planned.length,'Bakancslista',()=>setView('wishlist')],['♥',places.filter(p=>p.favorite).length,'Kedvenc',()=>setView('home',{favorite:true})]]){const card=el('button','metric'),info=el('span');card.onclick=action;info.append(el('strong','',num),el('span','muted',label));card.append(el('span','emoji',icon),info);$('metrics').append(card)}
 renderFilters();

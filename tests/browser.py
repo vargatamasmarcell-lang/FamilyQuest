@@ -33,19 +33,6 @@ def check(browser, url, width, height):
         content_type='text/css' if route.request.url.endswith('.css') else 'text/javascript'))
     page.route('https://tile.openstreetmap.org/**',
                lambda route: route.fulfill(body=TILE, content_type='image/png'))
-    page.goto(url)
-    page.wait_for_function('window.L && document.querySelector(".discovery")')
-    page.wait_for_function('navigator.serviceWorker.controller !== null')
-    page.evaluate('''key => {
-      localStorage.setItem(key, JSON.stringify([{id:"old", name:"Régi emlék", city:"Pécs",
-        lat:46.07, lng:18.23, category:"nature", status:"visited", favorite:true,
-        notes:"Megőrzendő", created:123, rating:5}]));
-    }''', KEY)
-    page.click('#theme')
-    page.reload()
-    expect(page.locator('html')).to_have_attribute('data-theme', 'light')
-    expect(page.locator('#places')).to_contain_text('Régi emlék')
-    original = page.evaluate('key => localStorage.getItem(key)', KEY)
     nav = '#mobile-nav' if mobile else '#desktop-nav'
     info = page.locator('#result-info')
     scope = page.locator('#scope')
@@ -65,21 +52,60 @@ def check(browser, url, width, height):
     def ratios(key):
         return page.locator(f'#ratios [data-key="{key}"]')
 
-    # A mentett helyek keresése internetes adatletöltés nélkül is működik.
+    page.goto(url)
+    page.wait_for_function('window.L && document.querySelector(".discovery")')
+    page.wait_for_function('navigator.serviceWorker.controller !== null')
+    # Üres tárhellyel is az egész ország látszik, kiválasztás után is.
+    country_count = sum(counts.values())
+    expect(category('all')).to_have_attribute('aria-pressed', 'true')
+    count_is(country_count)
+    expect(scope).to_have_value('country')
+    expect(page.locator('.cluster').first).to_be_attached()
+    category('zoo').click()
+    count_is(counts['zoo'])
+    category('all').click()
+    count_is(country_count)
+    expect(page.locator('.cluster').first).to_be_attached()
+    category('zoo').click()
+    category('zoo').click()
+    count_is(country_count)
+    search.fill('nincsilyenhely123')
+    count_is(0)
+    search.fill('')
+    count_is(country_count)
+    assert all(requests.count(url + f'data/{k}.json') == 1 for k in counts)
+
+    page.evaluate('''key => {
+      localStorage.setItem(key, JSON.stringify([{id:"old", name:"Régi emlék", city:"Pécs",
+        lat:46.07, lng:18.23, category:"nature", status:"visited", favorite:true,
+        notes:"Megőrzendő", created:123, rating:5}]));
+    }''', KEY)
+    page.click('#theme')
+    page.reload()
+    expect(page.locator('html')).to_have_attribute('data-theme', 'light')
+    expect(page.locator('#places')).to_contain_text('Régi emlék')
+    original = page.evaluate('key => localStorage.getItem(key)', KEY)
+    count_is(total)
+    # A mentett helyekre szűkítve az Összes is csak a mentéseket mutatja.
+    requests.clear()
     scope.select_option('saved')
+    count_is(1)
+    category('zoo').click()
+    count_is(0)
+    category('all').click()
+    count_is(1)
     search.fill('pecs regi')
     expect(page.locator('.suggestion')).to_contain_text('Régi emlék')
     assert not any('/data/' in req for req in requests)
     search.fill('')
     count_is(1)
-    page.reload()
     requests.clear()
     # Részleges hiba esetén a többi kategória és az újrapróbálás is használható.
     for status, body in [(503, ''), (200, '{'), (200, '{"elements":[]}')]:
         page.route('**/data/zoo.json',
                    lambda route: route.fulfill(status=status, body=body), times=1)
         if status == 503:
-            page.locator(nav + ' button').nth(1).click()
+            page.reload()
         else:
             retry.click()
         expect(retry).to_be_visible()
@@ -88,6 +114,9 @@ def check(browser, url, width, height):
     retry.click()
     count_is(total)
     expect(retry).to_be_hidden()
+    page.locator(nav + ' button').nth(1).click()
+    count_is(total)
+    expect(scope).to_have_value('country')
     assert original == page.evaluate('key => localStorage.getItem(key)', KEY)
     assert 0 < page.locator('.cluster').count() < 200
     zoom = page.evaluate('map.getZoom()')
@@ -189,6 +218,8 @@ def check(browser, url, width, height):
       localStorage.setItem(key, JSON.stringify(both));
     }''', KEY)
     page.reload()
+    scope.select_option('saved')
+    count_is(2)
     page.click('#fit')
     page.wait_for_function('!map._animatingZoom')
     page.locator('.cluster').first.click()
