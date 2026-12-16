@@ -1,10 +1,33 @@
-# FamilyQuest V0.4.1
+# FamilyQuest V0.5.1
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+
+## FamilyQuest-fiók és Supabase Auth
+
+A térkép vendégként is használható. A fiók az oldal tetején lévő profilgombbal és a **Beállítások** menüből érhető el. A regisztrációhoz e-mail-cím és legalább nyolc karakteres jelszó kell. A megerősítő és a jelszó-visszaállító hivatkozást ugyanabban a böngészőprofilban nyisd meg, ahol a levelet kérted. A PKCE-ellenőrzés ehhez a böngészőhöz köti a kód beváltását.
+
+A bejelentkezési adatokat a Supabase Auth kezeli. Az alkalmazás a munkamenetet a böngészőben, a `familyquest.auth.<projektazonosító>` kulcs alatt őrzi. A kijelentkezés az adott böngésző munkamenetét zárja le. A helyek és a fotók továbbra is közösek ugyanazon böngészőprofilon belül, kijelentkezés után is láthatók. A fiókadatok és a munkamenet nem kerülnek a JSON-mentésbe. Ez a verzió nem szinkronizál eszközök között.
+
+### Beállítás a közzététel előtt
+
+1. A FamilyQuest Supabase-projektben engedélyezd az e-mailes regisztrációt és az e-mail-cím megerősítését. Állítsd a jelszó minimális hosszát legalább nyolc karakterre.
+2. Az **Authentication → URL Configuration** alatt a Site URL és az engedélyezett visszatérési cím legyen `https://vargatamasmarcell-lang.github.io/FamilyQuest/`. Helyi próbához külön engedélyezett címként vehető fel a `http://127.0.0.1:3000/`. Kerüld a teljes GitHub Pages tartomány engedélyezését.
+3. A `supabase-config.js` fájlban a `projectRef` a projektazonosító, a `publishableKey` az API Keys oldalon elérhető nyilvános, `sb_publishable_` kezdetű kulcs. Üres beállítás esetén az alkalmazás nem kér be jelszót. Adatbázisjelszó, titkos API-kulcs és adminisztrátori kulcs nem kerülhet a kliensbe. Ehhez a verzióhoz nincs szükség saját táblára vagy tárolóra.
+4. Az alapértelmezett Supabase levélküldés tesztelésre szolgál, a címzettek és az óránkénti levelek száma korlátozott lehet. Külső felhasználók meghívása előtt ellenőrizd a korlátokat és az SMTP-beállításokat.
+
+A böngészőteszt a Supabase szerver válaszait szimulálja, így nem küld e-mailt. Kiadás előtt ellenőrizd a valódi levél megérkezését, az oldalra történő visszatérést, a bejelentkezést és a kijelentkezést is.
+
+A `vendor/supabase-auth.min.js` az `@supabase/auth-js@2.120.1` AuthClient exportját és a `tslib@2.8.1` szükséges részeit tartalmazza. Újraépítéshez üres munkakönyvtárban futtasd az alábbiakat, majd a csomagok licenceivel együtt másold a kimenetet a `vendor/` könyvtárba.
+
+```sh
+npm install --ignore-scripts --save-exact @supabase/auth-js@2.120.1 esbuild@0.28.2
+echo "export {AuthClient} from '@supabase/auth-js'" > auth-entry.js
+./node_modules/.bin/esbuild auth-entry.js --bundle --platform=browser --target=es2020 --supported:template-literal=false --format=iife --global-name=FamilyQuestAuth --minify --outfile=supabase-auth.min.js
+```
 
 ## Helyi futtatás
 
@@ -30,6 +53,9 @@ Az adatbázishoz az `osmium-tool` és a Python `osmium`, `shapely` csomagjai sz�
 python3 -m pip install osmium 'shapely>=2' playwright
 node --check app.js
 node --check discovery.js
+node --check auth.js
+node --check supabase-config.js
+node --check vendor/supabase-auth.min.js
 node --check sw.js
 python3 tests/check.py
 curl -fL --retry 3 https://download.geofabrik.de/europe/hungary-latest.osm.pbf -o hungary.osm.pbf
