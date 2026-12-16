@@ -1,10 +1,39 @@
-# FamilyQuest V0.6
+# FamilyQuest V0.7
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+
+## Magyarország felfedezése
+
+A **Statisztika** menüben az országos áttekintő térképen vagy a ranglistán válassz egy vármegyét vagy Budapestet. Az adatlap az egyedi helyek és a kedvencek számát, a kategóriákat, a helyezést és az utolsó három helyszínt mutatja. A **Térképen** gomb az egész országot mutatja, az adatlapon a kiválasztott területre nagyíthatsz.
+
+A **Vármegyeréteg** a térkép alatti kapcsolóval vagy a jobb felső Magyarország ikonnal érhető el. Liberty, Bright és a tartalék OpenStreetMap esetén is működik. Országos nézetben a jelölők a réteg használata alatt eltűnnek, hogy a kis területekre is rá lehessen koppintani. A 10-es nagyítási szinttől újra megjelennek. Új hely kijelölésekor a réteg átmenetileg kikapcsol.
+
+### Számítás
+
+- A felfedezettség a legalább egy meglátogatott hellyel rendelkező területek aránya a 19 vármegyéből és Budapestből. Egy új terület 5 százalékpontot ér. A rangsor egyedi helyek szerint csökkenő, azonos számnál azonos a helyezés. A 0, 1–2, 3–5, 6–10 és legalább 11 helynek öt külön szín felel meg.
+- A számítás a teljes saját gyűjteményt használja, függetlenül a térképszűrőktől. A kézzel rögzített és az adatbázisból mentett látogatások is számítanak. A mintahelyek, tervek és a magyar határon kívüli helyek kimaradnak.
+- Az azonosítóval mentett különböző OSM-helyek önállóak. Kézi mentés esetén az adott területen azonos normalizált nevű, legfeljebb 50 méterre lévő helyeket összevonjuk a számításhoz. Ez közelítő egyezés. Az eredeti mentések és fotók változatlanok maradnak. Az ismétlések közül a legutóbbi dátum és bármelyik kedvencjelölés számít.
+- A négy jelvény feltétele egy, öt vagy mind a húsz terület meglátogatása, illetve 11 külön hely egyetlen területen. Az állapot a mentésekből újraszámolódik szerkesztés, törlés és visszaállítás után is.
+
+### Határadatok frissítése
+
+A verziózott `geo/counties.geojson` fájl az OpenStreetMap közreműködőinek munkáján alapul, [ODbL 1.0](https://www.openstreetmap.org/copyright) licenccel. A határok a Geofabrik Magyarország-kivonatának 6-os szintű közigazgatási relációiból származnak. A pontok besorolása helyben történik a teljes felbontású határokkal, a belső gyűrűket is figyelembe véve. Csak az áttekintő ábrát egyszerűsítjük. A fájl első használatkor töltődik be, majd a service worker gyorsítótárazza.
+
+A hét kategória heti újragenerálásától függetlenül, a projekt gyökeréből, friss `hungary.osm.pbf` fájllal, `osmium-tool` és GEOS 3.12 vagy újabb verzió mellett frissíthető a határfájl.
+
+```sh
+python3 -m pip install osmium 'shapely>=2.1'
+osmium tags-filter hungary.osm.pbf r/admin_level=6 -o counties.osm.pbf
+python3 scripts/counties.py counties.osm.pbf "$(osmium fileinfo -g header.option.osmosis_replication_timestamp hungary.osm.pbf)"
+python3 tests/check.py
+python3 tests/browser.py
+```
+
+Frissítsd a `geo/LICENSE.txt` dátumát is. Az export ellenőrzi a területek ISO-kódjait és az átfedésmentes határokat. A böngészőteszt mind a 20 területet önálló tesztkoordinátákkal vizsgálja.
 
 ## Térkép és stílusok
 
@@ -68,6 +97,7 @@ python3 -m pip install osmium 'shapely>=2' playwright
 node --check app.js
 node --check map-ui.js
 node --check basemap.js
+node --check counties.js
 node --check discovery.js
 node --check auth.js
 node --check supabase-config.js

@@ -40,11 +40,16 @@ def check_styles(browser, url, width, height, mock_tiles):
     page.goto(url)
     rendered('liberty')
     expect(page.locator('.cluster').first).to_be_attached()
+    page.click('#county-toggle')
+    expect(page.locator('.county-polygon')).to_have_count(20)
     page.click('#theme')
     assert requests == ['liberty']
     assert page.evaluate("getComputedStyle(map.getPane('tilePane')).filter") == 'none'
     switch('bright')
     rendered('bright')
+    expect(page.locator('.county-polygon')).to_have_count(20)
+    page.click('#county-toggle')
+    expect(page.locator('.county-polygon')).to_have_count(0)
     assert page.evaluate("localStorage.getItem('familyquest.mapStyle')") == 'bright'
     page.reload()
     rendered('bright')

@@ -1,0 +1,8 @@
+Hungary, 19 counties and Budapest. Administrative boundaries (admin_level=6).
+Source: © OpenStreetMap contributors, Geofabrik Hungary extract, 2026-12-15.
+https://www.openstreetmap.org/copyright
+https://download.geofabrik.de/europe/hungary.html
+
+The derived GeoJSON database is made available under the Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+OSM relation IDs and the source timestamp are included in counties.geojson.

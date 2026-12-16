@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icons/icon.svg',
-             'map-ui.js', 'map.css', 'basemap.js',
+             'counties.js', 'counties.css', 'map-ui.js', 'map.css', 'basemap.js',
              'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/leaflet.LICENSE',
              'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.LICENSE',
              'vendor/leaflet-maplibre-gl.js', 'vendor/leaflet-maplibre-gl.LICENSE',
@@ -43,3 +43,11 @@ if len(sys.argv) > 1:
                 assert isinstance(item['city'], str) and item['city'].strip(), uid
                 assert not item['tags'].get('addr:city'), uid
         print(key, len(data['elements']))
+
+geo = json.loads(Path('geo/counties.geojson').read_text())
+assert geo['type'] == 'FeatureCollection' and geo['license'] == 'ODbL-1.0'
+codes = 'BA BE BK BU BZ CS FE GS HB HE JN KE NO PE SO SZ TO VA VE ZA'.split()
+assert sorted(f['id'] for f in geo['features']) == ['HU-' + code for code in codes]
+for region in geo['features']:
+    assert region['properties']['name'] and region['properties']['relation']
+    assert region['geometry']['type'] in ('Polygon', 'MultiPolygon')

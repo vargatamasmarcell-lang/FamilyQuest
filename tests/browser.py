@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright, expect
 
 from auth_browser import check_auth
 from map_browser import check_styles
+from county_browser import check_counties
 
 KEY = 'familyquest.places.v1'
 TILE = Path('icons/icon-192.png').read_bytes()
@@ -258,6 +259,7 @@ if __name__ == '__main__':
         for size in [(1366, 850), (390, 844)]:
             url = f'http://127.0.0.1:{server.server_port}/'
             check_styles(browser, url, *size, mock_tiles)
+            check_counties(browser, url, *size, mock_map, KEY)
             check(browser, url, *size)
             check_auth(browser, url, *size, mock_map, KEY)
         browser.close()
