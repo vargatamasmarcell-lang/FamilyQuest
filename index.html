@@ -4,29 +4,58 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101715"><meta name="description" content="Családi élmények és bakancslista egy interaktív térképen.">
 <title>FamilyQuest – Családi élmények térképen</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"><link rel="stylesheet" href="style.css">
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script defer src="vendor/supercluster.min.js"></script>
+<link rel="stylesheet" href="vendor/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="map.css">
+<script defer src="vendor/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script defer src="vendor/supercluster.min.js"></script>
+<script defer src="map-ui.js"></script>
 <script defer src="app.js"></script><script defer src="discovery.js"></script>
 <script defer src="supabase-config.js"></script>
 <script defer src="vendor/supabase-auth.min.js"></script>
 <script defer src="auth.js"></script>
+<script defer src="vendor/maplibre-gl.js"></script>
+<script defer src="vendor/leaflet-maplibre-gl.js"></script>
+<script defer src="basemap.js"></script>
 </head>
 <body>
-<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.5.1 · Helyi adatmentés</div></aside>
+<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.6 · Helyi adatmentés</div></aside>
 <main><header><div><div class="mobile-brand"><img src="icons/icon.svg" alt="">Family<span>Quest</span></div><div class="eyebrow">A CSALÁD KALANDJAI</div><h1 id="page-title">Üdv újra, Család! 👋</h1><p id="page-subtitle" class="muted">Minden közös kaland egy helyen.</p></div><div class="header-actions"><div id="search-box"><input type="search" id="search" autocomplete="off" aria-controls="suggestions" aria-expanded="false" role="combobox" aria-autocomplete="list" placeholder="Hely vagy település…" aria-label="Keresés név vagy település alapján"><div id="suggestions" role="listbox" aria-label="Keresési találatok" class="hidden"></div></div><button id="account-open" class="icon-button" aria-label="Bejelentkezés" title="Bejelentkezés" aria-haspopup="dialog">
 <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
 </button><button id="theme" class="icon-button" aria-label="Téma váltása">☀</button><button id="add" class="primary">＋ Új hely</button></div></header>
 <section id="metrics" class="metrics" aria-label="Összesítő"></section>
 <div id="filters" class="filters" aria-label="Kategóriaszűrő"></div>
 <div id="dashboard" class="dashboard"><section id="map-panel" class="panel"><div class="panel-heading"><div><h2>Élménytérkép</h2><p class="muted">A fenti kategóriák közül többet is választhatsz.</p></div><button id="fit">Összes hely</button></div><div class="discovery" hidden>
-<label for="scope">🧭 Helyek felfedezése</label>
+<label for="scope">Helyek felfedezése</label>
 <select id="scope" aria-label="Keresési terület">
 <option value="country" selected>Magyarország</option>
 <option value="saved">Csak a mentett helyek</option>
 <option value="local">Látható térképterület</option>
 </select></div>
-<div id="map" aria-label="Interaktív térkép"></div><div class="result-line"><span id="result-info" class="muted" role="status"></span>
-<button id="retry" class="subtle hidden">Újrapróbálás</button></div><div class="map-actions"><button id="pick">📍 Hely kijelölése</button><button id="gps">◎ Saját pozíció</button><button id="map-layer">Térkép típusa</button></div><p id="map-note" class="muted">A szaggatott keretű jelölők a tervezett helyek.</p></section><section id="list-panel" class="panel"><div class="panel-heading"><h2 id="list-title">Legutóbbi élmények</h2><button id="all-places" class="subtle">Összes →</button></div><div id="places" class="place-list"></div></section></div>
+<div id="map-frame">
+  <div id="map" aria-label="Interaktív térkép"></div>
+  <div id="map-tools" hidden>
+    <div id="style-picker">
+      <button id="map-layer" aria-expanded="false" aria-controls="map-styles" title="Térképstílus">
+        <span id="style-name">Liberty</span>
+      </button>
+      <div id="map-styles" role="group" aria-labelledby="style-heading" hidden>
+        <strong id="style-heading">Térképstílus</strong>
+        <button data-style="liberty"><span class="sample"></span>Liberty</button>
+        <button data-style="bright"><span class="sample"></span>Bright</button>
+        <p id="style-note"></p>
+      </div>
+    </div>
+    <button id="expand-map" aria-label="Teljes képernyő" aria-pressed="false"></button>
+    <div id="zoom-buttons">
+      <button id="zoom-in" aria-label="Nagyítás"></button>
+      <button id="zoom-out" aria-label="Kicsinyítés"></button>
+    </div>
+    <button id="frame-fit" aria-label="Összes hely megjelenítése"></button>
+    <span id="map-status" role="status"></span>
+  </div>
+</div><div class="result-line"><span id="result-info" class="muted" role="status"></span>
+<button id="retry" class="subtle hidden">Újrapróbálás</button></div><div class="map-actions"><button id="pick">Hely kijelölése</button><button id="gps">Saját pozíció</button></div><p id="map-note" class="muted">A szaggatott keretű jelölők a tervezett helyek.</p></section><section id="list-panel" class="panel"><div class="panel-heading"><h2 id="list-title">Legutóbbi élmények</h2><button id="all-places" class="subtle">Összes →</button></div><div id="places" class="place-list"></div></section></div>
 <div id="lower" class="lower"><section id="goals-panel" class="panel"><div class="panel-heading"><h2>🚩 Következő célpontok</h2><button class="subtle" id="all-goals">Bakancslista →</button></div><div id="goals" class="place-list"></div></section><section id="stats-panel" class="panel"><div class="panel-heading"><h2>Élmények kategóriánként</h2></div><div id="bars"></div>
 <section id="progress" class="hidden">
 <h2 class="section-title">Felfedezés Magyarországon</h2>
@@ -38,7 +67,7 @@
 <button id="account-settings" aria-haspopup="dialog">Bejelentkezés</button>
 </div>
 <h2>Adatok és beállítások</h2><p class="muted settings-text">Az élményeket és képeket ez a böngésző tárolja. Más telefonra vagy számítógépre JSON-mentéssel viheted át. Az adatok nem kerülnek a GitHubra.</p><div class="button-row"><button id="export">↓ Biztonsági mentés</button><button id="import">↑ Visszaállítás</button><input id="import-file" type="file" accept=".json,application/json" hidden></div><h3 class="section-title">Kipróbálás</h3><p class="muted settings-text">A mintahelyek nem valódi látogatások. Bármikor külön eltávolíthatók.</p><div class="button-row"><button id="demo">Mintahelyek hozzáadása</button><button id="clear-demo">Mintahelyek törlése</button></div><h3 class="section-title">Telepítés</h3><p class="muted settings-text">Androidon a Chrome menüjében keresd az Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz lehetőséget. A térképhez internetkapcsolat kell.</p></section>
-<footer>FamilyQuest V0.5.1 · Helyi mentés · A térkép külső szolgáltatót használ.</footer></main>
+<footer>FamilyQuest V0.6 · Helyi mentés · A térkép külső szolgáltatót használ.</footer></main>
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobilmenü"></nav>
 <dialog id="account" aria-labelledby="account-title">
   <div class="dialog-header">

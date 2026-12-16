@@ -1,10 +1,24 @@
-# FamilyQuest V0.5.1
+# FamilyQuest V0.6
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+
+## Térkép és stílusok
+
+A térkép bal felső sarkában választhatsz az alapértelmezett **Liberty** és a **Bright** stílus között. A választást a böngésző a `familyquest.mapStyle` kulcsban tárolja. A sötét és világos alkalmazástéma váltása változatlanul hagyja az alaptérképet. A jobb felső gomb teljes képernyőre vált. Ha a böngésző nem támogatja a teljes képernyős módot, a térkép a böngészőablakot tölti ki. Kilépéshez nyomd meg ugyanazt a gombot vagy az Escape billentyűt.
+
+A MapLibre GL JS az [OpenFreeMap](https://openfreemap.org/) vektortérképét rajzolja. A Leaflet kezeli a mozgást, a vezérlőket és a jelölőket. A stílusok címe `https://tiles.openfreemap.org/styles/liberty` és `https://tiles.openfreemap.org/styles/bright`. A térképhez nincs szükség regisztrációra, API-kulcsra vagy fizetős szolgáltatásra.
+
+Ha hiányzik a WebGL, hiba történik, vagy 18 másodperc alatt sem töltődik be a stílus, az alkalmazás a szokásos OpenStreetMap-csempékre vált. Az **OSM** gombbal újra kiválaszthatsz egy stílust. A tartalék térkép is internetkapcsolatot igényel. A váltás érintetlenül hagyja a nézetet, a szűrőket, a mentett adatokat és a korábban választott stílust.
+
+A helyben kiszolgált könyvtárak a következő npm-csomagokból származnak. A licencek a `vendor/` könyvtárban találhatók.
+
+- `leaflet@1.9.4` – a `dist/` mappából a JavaScript, a CSS és az `images/` könyvtár. Frissítéskor ellenőrizd az `index.html` integritásértékeit is.
+- `maplibre-gl@5.24.2` – a `dist/maplibre-gl.js` és a `dist/maplibre-gl.css` fájlok.
+- `@maplibre/maplibre-gl-leaflet@0.1.4` – a `leaflet-maplibre-gl.js` illesztő.
 
 ## FamilyQuest-fiók és Supabase Auth
 
@@ -47,11 +61,13 @@ Nyisd meg a http://127.0.0.1:3000/ címet. A helyi és az élő változat külö
 
 ### Újragenerálás és ellenőrzés
 
-Az adatbázishoz az `osmium-tool` és a Python `osmium`, `shapely` csomagjai szükségesek. A böngészőteszt Playwrightot és Chrome-ot vagy Chromiumot használ. Ha nincs telepített böngésző, futtasd a `python3 -m playwright install chromium` parancsot a Playwright telepítése után. A teszt a Leafletet az unpkg-ről tölti le, a térképcsempéket helyi tesztképpel helyettesíti.
+Az adatbázishoz az `osmium-tool` és a Python `osmium`, `shapely` csomagjai szükségesek. A böngészőteszt Playwrightot és Chrome-ot vagy Chromiumot használ. Ha nincs telepített böngésző, futtasd a `python3 -m playwright install chromium` parancsot a Playwright telepítése után. A teszt a helyi MapLibre és Leaflet könyvtárakkal, tesztstílusokkal és helyi csempeképpel fut. Ellenőrzi a stílusmentést, a teljes képernyőt, a szerverhibát és a WebGL kiesését is.
 
 ```sh
 python3 -m pip install osmium 'shapely>=2' playwright
 node --check app.js
+node --check map-ui.js
+node --check basemap.js
 node --check discovery.js
 node --check auth.js
 node --check supabase-config.js
@@ -76,7 +92,7 @@ Az `osmium` alapból nem ír felül meglévő köztes fájlt. Újabb futtatásn�
 - A **Statisztika** az országos adatokhoz viszonyítja az egyedi meglátogatott helyeket kategóriánként. A számláló az OSM-azonosítót használja. A kézzel felvett helyeket azonos kategória és név mellett a legközelebbi, 100 méteren belüli névvel ellátott helyhez társítja. Ez közelítő egyezés. A tervek és mintahelyek kimaradnak. Az arány az adatbázis frissítésével változhat.
 - A generálás az OSM-ben megadott települést használja. Ha ez hiányzik, az egyértelműen azonosítható települést a közigazgatási határokból (`admin_level=8`) számítja ki. A bizonytalan mezők üresen maradnak. A Geofabrik-kivonat határ menti helyeket is tartalmazhat. A korábbi JSON-ok is betölthetők, de kevesebb hely található meg településnévvel.
 - A jelölőket a helyben tárolt [Supercluster 8.0.1](https://github.com/mapbox/supercluster) csoportosítja. A Supercluster és a KDBush ISC-licencei a `vendor/` mappában találhatók.
-- Az adatforrás az [OpenStreetMap közreműködőinek](https://www.openstreetmap.org/copyright) munkája, ODbL 1.0 licenccel, a [Geofabrik](https://download.geofabrik.de/europe/hungary.html) kivonatából. A kliens a saját statikus JSON-fájljait használja. A Leaflet 1.9.4 az unpkg-ről, a térképcsempék az OpenStreetMapről érkeznek. A külső szolgáltatók az IP-címet és a kért erőforrásokat láthatják.
+- Az adatforrás az [OpenStreetMap közreműködőinek](https://www.openstreetmap.org/copyright) munkája, ODbL 1.0 licenccel, a [Geofabrik](https://download.geofabrik.de/europe/hungary.html) kivonatából. A kliens a saját statikus JSON-fájljait használja. Az alaptérképet az OpenFreeMap, tartalék módban az OpenStreetMap szolgáltatja. A külső szolgáltatók az IP-címet és a kért erőforrásokat láthatják.
 - Az **Új hely** űrlapon kézzel, térképen vagy GPS-szel választhatsz koordinátát. A GPS engedélyt és biztonságos környezetet igényel. A helyhez egy tömörített JPEG-fotó menthető.
 - A látogatásokat és fotókat helyben a `familyquest.places.v1`, a témát a `familyquest.theme` kulcs tárolja. A tárhely véges, a böngészőadatok törlése adatvesztést okozhat. A **Beállítások** alatt készíts rendszeresen biztonsági mentést. A visszaállítás megerősítés után lecseréli az adatokat. A JSON-mentés személyes adatokat tartalmazhat, kezeld privát fájlként.
 - Androidon a Chrome menüjéből telepítheted az alkalmazást. A service worker az alkalmazás saját felületét gyorsítótárazza. A térképhez és az adatfájlok letöltéséhez internetkapcsolat kell.

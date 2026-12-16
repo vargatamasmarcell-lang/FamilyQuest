@@ -6,6 +6,10 @@ import sys
 from pathlib import Path
 
 for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icons/icon.svg',
+             'map-ui.js', 'map.css', 'basemap.js',
+             'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/leaflet.LICENSE',
+             'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.LICENSE',
+             'vendor/leaflet-maplibre-gl.js', 'vendor/leaflet-maplibre-gl.LICENSE',
              'auth.js', 'supabase-config.js', 'vendor/supabase-auth.min.js',
              'vendor/supabase-auth.LICENSE', 'vendor/tslib.LICENSE',
              'vendor/supercluster.min.js', 'vendor/supercluster.LICENSE', 'vendor/kdbush.LICENSE']:
