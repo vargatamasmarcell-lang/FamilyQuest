@@ -15,7 +15,26 @@ try{const raw=localStorage.getItem(KEY);if(raw)places=parseBackup(raw)}catch(e){
 function save(next){try{localStorage.setItem(KEY,JSON.stringify(next));places=next;render();return true}catch(e){notify('Mentési hiba: megtelt vagy nem elérhető a böngésző tárhelye.');return false}}
 function themeMode(){return document.documentElement.dataset.theme}
 try{if(localStorage.getItem('familyquest.theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}
-function setTiles(){if(!map)return;if(tiles)tiles.remove();const opts=street?{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}:{url:'https://{s}.basemaps.cartocdn.com/'+(themeMode()==='light'?'light_all':'dark_all')+'/{z}/{x}/{y}{r}.png',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',maxZoom:19,subdomains:'abcd'};tiles=L.tileLayer(opts.url,opts).addTo(map);$('map-layer').textContent=street?'Sötét/világos térkép':'Utcai térkép'}
+function setTiles() {
+    if (!map) return;
+    if (tiles) tiles.remove();
+
+    tiles = L.tileLayer(
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        }
+    ).addTo(map);
+
+    map.getPane('tilePane').style.filter =
+        themeMode() === 'dark' && !street
+        ? 'invert(100%) hue-rotate(180deg) brightness(85%) contrast(90%)'
+        : 'none';
+
+    $('map-layer').textContent =
+        street ? 'Sötét/világos térkép' : 'Utcai térkép';
+}
 function setTheme(){ $('theme').textContent=themeMode()==='light'?'☾':'☀';document.querySelector('meta[name=theme-color]').content=themeMode()==='light'?'#f4f7f2':'#101715';setTiles() }
 $('theme').onclick=()=>{document.documentElement.dataset.theme=themeMode()==='dark'?'light':'dark';try{localStorage.setItem('familyquest.theme',themeMode())}catch(e){}setTheme()};
 function initMap(){if(!window.L){$('map').textContent='A térkép most nem elérhető. Internetkapcsolat szükséges; a helyek koordinátákkal továbbra is menthetők.';return}map=L.map('map',{worldCopyJump:true}).setView([47.16,19.5],7);setTiles();markers=L.layerGroup().addTo(map);map.on('click',e=>{if(!picking)return;const data=draft||{},id=editing;resetPick();openEditor({...data,lat:e.latlng.lat.toFixed(6),lng:e.latlng.lng.toFixed(6)},id)})}
