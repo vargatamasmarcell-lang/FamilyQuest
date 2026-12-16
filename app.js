@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const C={zoo:['🐾','Állatkert / vadaspark','#36a85b'],food:['🍴','Étterem','#e88b36'],museum:['🏛️','Kiállítás / múzeum','#9d70e8'],nature:['🌲','Kirándulás','#2691d4'],play:['🛝','Játszótér','#eab42a'],park:['🎡','Élménypark','#e76cab'],water:['🏖️','Fürdő / strand','#2eb9b6'],hotel:['🏨','Szállás','#7e90e7'],sport:['🏎️','Sport / motorsport','#ee6667'],other:['📍','Egyéb','#8e9da5']};
+C.castle = ['🏰', 'Vár / kastély', '#bd9863'];
 const NAV=[['home','⌂','Főoldal'],['map','🗺','Térkép'],['experiences','▤','Élmények'],['wishlist','⚑','Bakancslista'],['stats','▥','Statisztika'],['settings','⚙','Beállítás']];
 const KEY='familyquest.places.v1';let places=[],view='home',category='all',query='',favoriteOnly=false,editing=null,selected=null,picking=false,draft=null,photo='',photoBusy=false,photoGeneration=0,map=null,tiles=null,markers=null,street=false,toastTimer;
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
@@ -73,3 +74,417 @@ $('import').onclick=()=>$('import-file').click();$('import-file').onchange=async
 const DEMO=[['Nyíregyházi Állatpark','Nyíregyháza','zoo',48.009,21.725,'visited',5],['Tropicarium','Budapest','museum',47.407,19.015,'visited',5],['Visegrádi Fellegvár','Visegrád','nature',47.796,18.982,'visited',4],['Skanzen','Szentendre','museum',47.701,19.047,'planned',0]];
 $('demo').onclick=()=>{if(places.some(p=>p.demo)){notify('A mintahelyek már szerepelnek.');return}const examples=DEMO.map(([name,city,category,lat,lng,status,rating])=>clean({name,city,category,lat,lng,status,rating,date:status==='visited'?today():'',notes:'Mintahely – nem valódi látogatás.',demo:true}));if(save([...places,...examples]))notify('Mintahelyek hozzáadva.')};$('clear-demo').onclick=()=>{if(save(places.filter(p=>!p.demo)))notify('Mintahelyek eltávolítva.')};
 setTheme();initMap();render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+/* FamilyQuest V0.2 – Helyfelfedező */
+(function () {
+    const types = {
+        zoo: ['🦁 Állatkertek', [
+            '["tourism"="zoo"]',
+            '["tourism"="aquarium"]'
+        ]],
+        castle: ['🏰 Várak, kastélyok', [
+            '["historic"="castle"]',
+            '["historic"="palace"]'
+        ]],
+        food: ['🍔 Éttermek', [
+            '["amenity"="restaurant"]'
+        ]],
+        park: ['🎡 Élményparkok', [
+            '["tourism"="theme_park"]',
+            '["leisure"="amusement_park"]'
+        ]],
+        play: ['🛝 Játszóterek', [
+            '["leisure"="playground"]'
+        ]],
+        water: ['🏖️ Fürdők', [
+            '["leisure"="water_park"]',
+            '["leisure"="swimming_area"]',
+            '["amenity"="public_bath"]',
+            '["leisure"="beach_resort"]',
+            '["leisure"="sports_centre"]["sport"="swimming"]'
+        ]],
+        museum: ['🏛️ Múzeumok', [
+            '["tourism"="museum"]',
+            '["tourism"="gallery"]'
+        ]]
+    };
+
+    if (!map || !window.L) return;
+
+    const panel = el('section', 'panel');
+    panel.style.marginTop = '12px';
+
+    const heading = el('h2', '', '🧭 Helyek felfedezése');
+    const select = el('select');
+    select.style.margin = '10px 0';
+    select.setAttribute('aria-label', 'Helykategória');
+
+    for (const [key, value] of Object.entries(types)) {
+        const option = el('option', '', value[0]);
+        option.value = key;
+        select.append(option);
+    }
+
+    const scope = el('select');
+    scope.setAttribute('aria-label', 'Keresési terület');
+
+    for (const [value, label] of [
+        ['country', '🇭🇺 Magyarország'],
+        ['local', 'Látható magyarországi térképterület']
+    ]) {
+        const option = el('option', '', label);
+        option.value = value;
+        scope.append(option);
+    }
+
+    const controls = el('div', 'button-row');
+    controls.style.marginTop = '10px';
+    controls.style.flexWrap = 'wrap';
+
+    const load = el('button', 'primary', 'Helyek betöltése');
+    const clear = el('button', '', 'Találatok törlése');
+    const info = el('p', 'muted', '');
+    info.style.marginTop = '10px';
+    info.setAttribute('role', 'status');
+
+    const source = el('a', 'muted',
+        'Adatok: © OpenStreetMap közreműködők');
+    source.href = 'https://www.openstreetmap.org/copyright';
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+
+    controls.append(load, clear);
+    panel.append(heading, select, scope, controls, info, source);
+    $('map-panel').append(panel);
+
+    const layer = L.layerGroup().addTo(map);
+    const cache = new Map();
+
+    let results = [];
+    let controller = null;
+    let requestId = 0;
+    let lastRequest = 0;
+    let summary = '';
+
+    function localRequired() {
+        return ['food', 'play'].includes(select.value);
+    }
+
+    function hint() {
+        if (localRequired()) scope.value = 'local';
+        scope.disabled = localRequired();
+
+        info.textContent = scope.value === 'local'
+            ? 'Nagyíts rá egy településre, majd töltsd be a helyeket.'
+            : 'Keresés egész Magyarországon.';
+    }
+
+    select.onchange = hint;
+    scope.onchange = hint;
+    hint();
+
+    function existing(p) {
+        return places.find(x =>
+            x.id === p.id ||
+            (
+                x.category === p.category &&
+                x.name.toLowerCase() === p.name.toLowerCase() &&
+                map.distance(
+                    [x.lat, x.lng],
+                    [p.lat, p.lng]
+                ) < 100
+            )
+        );
+    }
+
+    function drawResults() {
+        layer.clearLayers();
+
+        if (!['home', 'map'].includes(view)) return;
+        if (favoriteOnly || picking) return;
+
+        let count = 0;
+
+        for (const p of results) {
+            if (existing(p)) continue;
+            if (category !== 'all' && category !== p.category) continue;
+
+            if (query && ![p.name, p.city].some(
+                s => s.toLocaleLowerCase('hu').includes(query)
+            )) continue;
+
+            const marker = L.circleMarker([p.lat, p.lng], {
+                radius: 8,
+                color: '#ffffff',
+                weight: 1.5,
+                fillColor: '#87999c',
+                fillOpacity: 0.9,
+                bubblingMouseEvents: false
+            });
+
+            const popup = el('div');
+
+            popup.append(
+                el('strong', '', C[p.category][0] + ' ' + p.name),
+                el('p', '', 'Még nem mentett hely')
+            );
+
+            if (p.city) popup.append(el('p', '', p.city));
+
+            if (p.hours) {
+                popup.append(el('p', '',
+                    'Nyitvatartás (OSM): ' + p.hours));
+            }
+
+            const link = el('a', '', 'OpenStreetMap adatlap');
+            link.href = p.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            popup.append(link);
+
+            for (const [status, label] of [
+                ['planned', '🚩 Bakancslistára'],
+                ['visited', '✓ Meglátogattuk']
+            ]) {
+                const button = el('button', '', label);
+                button.style.display = 'block';
+                button.style.marginTop = '8px';
+
+                button.onclick = () => {
+                    map.closePopup();
+
+                    const saved = existing(p);
+                    if (saved) {
+                        openDetail(saved.id);
+                        return;
+                    }
+
+                    resetPick();
+
+                    openEditor({
+                        ...p,
+                        status,
+                        date: status === 'visited' ? today() : '',
+                        notes: ''
+                    });
+
+                    editing = p.id;
+                };
+
+                popup.append(button);
+            }
+
+            marker.bindPopup(popup);
+            layer.addLayer(marker);
+            count++;
+        }
+
+        info.textContent = summary +
+            ' · ' + count + ' látható, még nem mentett hely.';
+    }
+
+    const originalRender = render;
+
+    render = function () {
+        originalRender();
+        if (results.length) drawResults();
+    };
+
+    clear.onclick = () => {
+        requestId++;
+
+        if (controller) controller.abort();
+
+        controller = null;
+        results = [];
+        layer.clearLayers();
+        load.disabled = false;
+        hint();
+    };
+
+    load.onclick = async () => {
+        const key = select.value;
+        const local = localRequired() || scope.value === 'local';
+
+        let bbox = '';
+
+        if (local) {
+            if (map.getZoom() < 12) {
+                notify('Nagyíts rá a keresett településre!');
+                return;
+            }
+
+            const b = map.getBounds();
+
+            const bounds = [
+                Math.max(45.7, b.getSouth()),
+                Math.max(16, b.getWest()),
+                Math.min(48.7, b.getNorth()),
+                Math.min(23, b.getEast())
+            ];
+
+            if (bounds[0] >= bounds[2] ||
+                bounds[1] >= bounds[3]) {
+                notify('A keresett terület Magyarországon kívül van.');
+                return;
+            }
+
+            bbox = '(' + bounds.map(
+                n => n.toFixed(5)
+            ).join(',') + ')';
+        }
+
+        category = 'all';
+        favoriteOnly = false;
+        query = '';
+        $('search').value = '';
+
+        const cacheKey = key + bbox;
+        const cached = cache.get(cacheKey);
+
+        if (cached && Date.now() - cached.time < 3600000) {
+            results = cached.items;
+            summary = cached.summary;
+            render();
+            drawResults();
+            return;
+        }
+
+        if (Date.now() - lastRequest < 5000) {
+            notify('Várj néhány másodpercet az új kereséssel.');
+            return;
+        }
+
+        lastRequest = Date.now();
+
+        const id = ++requestId;
+        const current = new AbortController();
+        controller = current;
+
+        const timeout = setTimeout(
+            () => current.abort(), 40000
+        );
+
+        load.disabled = true;
+        results = [];
+        layer.clearLayers();
+
+        info.textContent = 'Helyek betöltése…';
+
+        const overpassQuery =
+            '[out:json][timeout:25];' +
+            'area["ISO3166-1"="HU"]["admin_level"="2"]->.hu;' +
+            '(' +
+            types[key][1].map(tag =>
+                'nwr' + tag +
+                '["access"!~"^(private|no)$"]' +
+                '(area.hu)' + bbox + ';'
+            ).join('') +
+            ');out center 801;';
+
+        try {
+            const response = await fetch(
+                'https://overpass-api.de/api/interpreter',
+                {
+                    method: 'POST',
+                    body: new URLSearchParams({
+                        data: overpassQuery
+                    }),
+                    signal: current.signal
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+
+            const data = await response.json();
+
+            if (id !== requestId) return;
+
+            if (data.remark || !Array.isArray(data.elements)) {
+                throw new Error('Hiányos API-válasz');
+            }
+
+            const seen = new Set();
+
+            results = data.elements.slice(0, 800).flatMap(o => {
+                const lat = o.lat ?? o.center?.lat;
+                const lng = o.lon ?? o.center?.lon;
+                const t = o.tags || {};
+
+                if (!Number.isFinite(lat) ||
+                    !Number.isFinite(lng) ||
+                    !['node', 'way', 'relation'].includes(o.type) ||
+                    !Number.isInteger(o.id)) return [];
+
+                const osmId = 'osm:' + o.type + ':' + o.id;
+
+                if (seen.has(osmId)) return [];
+                seen.add(osmId);
+
+                return [{
+                    id: osmId,
+                    name: String(
+                        t['name:hu'] || t.name || C[key][1]
+                    ).slice(0, 120),
+                    city: String(t['addr:city'] || ''),
+                    category: key,
+                    lat,
+                    lng,
+                    hours: String(t.opening_hours || ''),
+                    url: 'https://www.openstreetmap.org/' +
+                        o.type + '/' + o.id
+                }];
+            });
+
+            summary = types[key][0] + ': ' +
+                results.length + ' találat' +
+                (data.elements.length > 800
+                    ? ' (korlátozott lista, keress kisebb területen)'
+                    : '');
+
+            cache.set(cacheKey, {
+                time: Date.now(),
+                items: results,
+                summary
+            });
+
+            if (cache.size > 20) {
+                cache.delete(cache.keys().next().value);
+            }
+
+            if (!local && results.length) {
+                map.fitBounds(
+                    results.map(p => [p.lat, p.lng]),
+                    { padding: [25, 25], maxZoom: 12 }
+                );
+            }
+
+            render();
+            drawResults();
+
+        } catch (error) {
+            if (id === requestId) {
+                info.textContent =
+                    'A betöltés sikertelen. ' +
+                    (error.name === 'AbortError'
+                        ? 'Időtúllépés'
+                        : error.message) +
+                    '. Próbáld később vagy kisebb területen.';
+            }
+        } finally {
+            clearTimeout(timeout);
+
+            if (id === requestId) {
+                load.disabled = false;
+                controller = null;
+            }
+        }
+    };
+
+    document.querySelectorAll('.version, footer').forEach(n => {
+        n.textContent = n.textContent.replace('V0.1', 'V0.2');
+    });
+
+    render();
+})();
