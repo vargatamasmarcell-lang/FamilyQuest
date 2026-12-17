@@ -1,8 +1,14 @@
 """Kalandkereső ismert távolságokkal, külső hely- és navigációs szolgáltatás nélkül."""
 import json
+import sys
+from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 from playwright.sync_api import expect
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.roads import encode
 
 
 def check_adventure(browser, url, width, height, mock_map, key):
@@ -16,6 +22,28 @@ def check_adventure(browser, url, width, height, mock_map, key):
     names = ['zoo', 'castle', 'food', 'park', 'play', 'water', 'museum']
     offsets = [0, .01, .02, .07, .16, .36, .72]
     fail = True
+    # A legrövidebb út 0-ból 2-be az 1-es csomóponton keresztül vezet.
+    # A 2 -> 3 szakasz egyirányú. Visszafelé csak a hosszabb kerülő járható.
+    nodes = list(range(7))
+    coords = {i: (1900000, 4700000 + round(y * 100000)) for i, y in enumerate(offsets)}
+    edges = {
+        0: [(1, 13000, 0), (2, 39500, 0)],
+        1: [(2, 16000, 0)],
+        2: [(3, 60000, 1)],
+        3: [(4, 117000, 0), (2, 150000, 3)],
+        4: [(5, 245000, 0)],
+        5: [(6, 480000, 0)]
+    }
+    roads = encode(nodes, edges, coords)
+    road_failed = True
+
+    def serve_roads(route):
+        if road_failed:
+            route.fulfill(status=503, body='')
+        else:
+            route.fulfill(body=roads, content_type='application/octet-stream')
+
+    page.context.route('**/data/roads.bin', serve_roads)
 
     def serve(route):
         name = route.request.url.split('/')[-1].split('.')[0]
@@ -52,6 +80,14 @@ def check_adventure(browser, url, width, height, mock_map, key):
     expect(page.locator('#trip-category option')).to_have_count(8)
     expect(page.locator('#trip-input')).to_be_enabled()
     expect(page.locator('#trip-failed')).to_be_hidden()
+    expect(page.locator('#trip-road-error')).to_be_visible()
+    expect(page.locator('.trip-distance')).to_have_count(0)
+    page.click('#trip-air')
+    expect(page.locator('#trip-mode')).to_have_text('Légvonalban')
+    page.click('#trip-center')
+    expect(page.locator('#trip-retry')).to_be_visible()
+    road_failed = False
+    page.click('#trip-retry')
     page.click('#trip-gps')
     page.evaluate('positions[0].fail({code:1})')
     expect(page.locator('#trip-message')).to_contain_text('nem elérhető')
@@ -62,11 +98,12 @@ def check_adventure(browser, url, width, height, mock_map, key):
     for radius, number in [(100, 5), (50, 4), (25, 3), (10, 2), (5, 1)]:
         page.locator('#trip-radius').get_by_text(f'{radius} km', exact=True).click()
         expect(count).to_have_text(f'{number} találat')
-    expect(page.locator('.trip-distance')).to_have_text('2,2 km')
+    expect(page.locator('#trip-mode')).to_have_text('Becsült autóút')
+    expect(page.locator('.trip-distance')).to_have_text('kb. 2,9 km')
     expect(page.locator('.trip-save')).to_have_text('Bakancslistán')
     page.uncheck('#trip-hide')
     expect(count).to_have_text('3 találat')
-    expect(page.locator('.trip-distance').first).to_have_text('0 m')
+    expect(page.locator('.trip-distance').first).to_have_text('kb. 0 m')
     page.click('#surprise')
     expect(page.locator('.trip-title')).to_contain_text('Hely food')
     page.click('#trip-all')
@@ -104,6 +141,13 @@ def check_adventure(browser, url, width, height, mock_map, key):
     expect(page.locator('.leaflet-popup-content .route-links a')).to_have_count(2)
     assert page.evaluate('map.getZoom()') >= 16
     page.click('#adventure-open')
+    # A felugró adatlap eltolhatja a térkép közepét. Pontos indulás a 3-as csomópontról.
+    page.click('#trip-gps')
+    page.evaluate('positions[3].ok({coords:{latitude:47.07,longitude:19}})')
+    page.select_option('#trip-category', 'food')
+    expect(count).to_have_text('0 találat')
+    page.locator('#trip-radius').get_by_text('25 km', exact=True).click()
+    expect(page.locator('.trip-distance')).to_have_text('kb. 15 km')
     page.select_option('#trip-category', 'park')
     page.locator('button.trip-save').evaluate('b=>{b.click(); b.click()}')
     expect(page.locator('span.trip-save')).to_have_text('Bakancslistán')
@@ -123,13 +167,16 @@ def check_adventure(browser, url, width, height, mock_map, key):
     expect(page.locator('#detail-content .route-links a')).to_have_count(2)
     # Térképhiba mellett is használható a településkeresés a valódi JSON-okkal.
     page.unroute('**/data/*.json')
+    page.context.unroute('**/data/roads.bin')
     page.route('**/vendor/leaflet.js', lambda route: route.abort())
     page.reload()
     page.click('#adventure-open')
     expect(page.locator('#trip-center')).to_be_disabled()
     page.fill('#trip-input', 'budapest')
     page.press('#trip-input', 'Enter')
-    expect(page.locator('.trip-card')).to_have_count(8)
+    expect(page.locator('.trip-card')).to_have_count(8, timeout=20000)
+    expect(page.locator('.trip-distance .map-icon')).to_have_count(8)
+    expect(page.locator('#trip-road-error')).to_be_hidden()
     page.click('#trip-more')
     expect(page.locator('.trip-card')).to_have_count(16)
     assert not errors, errors

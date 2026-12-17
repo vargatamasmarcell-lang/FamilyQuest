@@ -29,6 +29,7 @@ jobs:
         run: |
           node --check app.js
           node --check adventure.js
+          node --check routing.js
           node --check map-ui.js
           node --check basemap.js
           node --check counties.js
@@ -56,6 +57,7 @@ jobs:
         run: |
           sh scripts/filter.sh /tmp/hungary.osm.pbf /tmp/places.osm.pbf
           python3 scripts/generate.py /tmp/places.osm.pbf data
+          python3 scripts/roads.py /tmp/hungary.osm.pbf data
           python3 tests/check.py data
 
       - name: Asztali és mobilos böngészőteszt
@@ -64,7 +66,7 @@ jobs:
       - name: Publikus fájlok összegyűjtése
         run: |
           mkdir _site
-          cp -r index.html app.js adventure.js adventure.css counties.js counties.css geo map-ui.js basemap.js map.css discovery.js auth.js sync.js supabase-config.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
+          cp -r index.html app.js adventure.js routing.js adventure.css counties.js counties.css geo map-ui.js basemap.js map.css discovery.js auth.js sync.js supabase-config.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:

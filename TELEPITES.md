@@ -1,14 +1,18 @@
-# FamilyQuest V0.9
+# FamilyQuest V0.9.1
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
-A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt és a közúti távolságokhoz használt `data/roads.bin` fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
 
 ## Kalandkereső
 
-A **Főoldal** és a **Térkép** nézetben koppints a **Hova menjünk ma?** gombra. A keresés a térkép közepéről indul, alapból 25 km-es körben. Az 5, 10, 25, 50 és 100 km-es körök és a kategóriaszűrő a térkép szűrőitől függetlenek. A lista légvonalban mért távolság szerint rendezett.
+A **Főoldal** és a **Térkép** nézetben koppints a **Hova menjünk ma?** gombra. A keresés a térkép közepéről indul, alapból legfeljebb 25 km-es autóútra. Az 5, 10, 25, 50 és 100 km-es határok, a sorrend és a véletlen ajánlás is a becsült legrövidebb autóutat használják. A kategóriaszűrő független a térkép szűrőitől.
+
+A Kalandkereső megnyitáskor betölti a tömörített magyarországi úthálózatot (kb. 5 MB). A `routing.js` háttérben, a böngészőben futtatja a Dijkstra-algoritmust az összes célhoz. Az útszakaszok hosszával számol, az egyirányú utcákat és körforgalmakat is figyelembe veszi. Az indulási koordinátákat nem küldi útvonaltervező szolgáltatónak. Ha az úthálózat nem töltődik be, az újrapróbálás mellett külön választható a légvonalbeli keresés.
+
+A becslés a pontokhoz legközelebbi, legfeljebb 1,5 km-re lévő, autóval megközelíthető útszakaszok között értendő. A gyalogos szakasz kimarad. Az autópálya és a felhajtó nem lehet érkezési pont. A hálózat nem tartalmazza a kompokat és a külföldi kerülőket, és a számítás nem kezeli az élő lezárásokat, a kanyarodási és időszakos korlátozásokat. A parkoló helye eltérhet. A nem elérhető helyszíneket az autós lista kihagyja, a térképen továbbra is szerepelnek. Indulás előtt ellenőrizd az útvonalat a navigációban.
 
 A **Saját helyem** gomb egyszer kér helyzetet a böngészőtől. A Kalandkereső ezt csak helyben, az ablak bezárásáig használja. Engedély nélkül is kereshetsz a térkép közepéről vagy településnévvel, akár ékezet nélkül. A települések becsült középpontját a betöltött helyszínek szélességi és hosszúsági koordinátáinak mediánja adja. A hét helyi JSON-fájl és a letöltési gyorsítótár közös a térképpel. Hiányzó kategória esetén a lista és a településbecslés hiányos lehet, a letöltés újrapróbálható.
 
@@ -115,6 +119,7 @@ Az adatbázishoz az `osmium-tool` és a Python `osmium`, `shapely` csomagjai sz�
 python3 -m pip install osmium 'shapely>=2' playwright
 node --check app.js
 node --check adventure.js
+node --check routing.js
 node --check map-ui.js
 node --check basemap.js
 node --check counties.js
@@ -128,6 +133,7 @@ python3 tests/check.py
 curl -fL --retry 3 https://download.geofabrik.de/europe/hungary-latest.osm.pbf -o hungary.osm.pbf
 sh scripts/filter.sh hungary.osm.pbf places.osm.pbf
 python3 scripts/generate.py places.osm.pbf data
+python3 scripts/roads.py hungary.osm.pbf data
 python3 tests/check.py data
 python3 tests/browser.py
 ```

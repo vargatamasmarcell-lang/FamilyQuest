@@ -1,4 +1,5 @@
 """Ellenőrzés a projekt gyökeréből, opcionálisan a generált adatkönyvtárral."""
+import gzip
 import json
 import re
 import struct
@@ -6,7 +7,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-for name in ['index.html', 'style.css', 'app.js', 'adventure.js', 'adventure.css', 'discovery.js', 'sw.js', 'icons/icon.svg',
+for name in ['index.html', 'style.css', 'app.js', 'adventure.js', 'routing.js', 'adventure.css', 'discovery.js', 'sw.js', 'icons/icon.svg',
              'counties.js', 'counties.css', 'map-ui.js', 'map.css', 'basemap.js',
              'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/leaflet.LICENSE',
              'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.LICENSE',
@@ -28,6 +29,11 @@ for icon in json.loads(Path('manifest.webmanifest').read_text())['icons']:
 if len(sys.argv) > 1:
     root = Path(sys.argv[1])
     assert 'ODbL' in (root / 'LICENSE.txt').read_text()
+    with gzip.open(root / 'roads.bin', 'rb') as roads:
+        magic, nodes, edges = struct.unpack('<4sII', roads.read(12))
+        assert magic == b'FQR1' and 100000 <= nodes <= 3000000 and 100000 <= edges <= 4000000
+        assert len(roads.read()) >= 3 * nodes + 2 * edges
+        print('Úthálózat', nodes, edges)
     seen = set()
     for key in ['zoo', 'castle', 'food', 'park', 'play', 'water', 'museum']:
         data = json.loads((root / f'{key}.json').read_text())
