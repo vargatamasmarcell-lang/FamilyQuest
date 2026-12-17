@@ -52,6 +52,7 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         message.textContent = '';
         $('trip-origin').textContent = 'Indulás innen · ' + label;
         origin = point;
+        byCar = true;
         if (items) measure();
     }
 
@@ -61,12 +62,74 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
             map ? 'Térkép közepe' : 'Budapest');
     }
 
-    function measure() {
-        distances = items.map(p => ({p, meters: straightLineDistance(origin, p)}))
-            .filter(row => row.meters <= 100000)
-            .sort((a,b) => a.meters - b.meters);
-        filter();
+    let worker, timer, request = 0, byCar = true;
+
+    function resetRoutes() {
+        request++;
+        clearTimeout(timer);
+        distances = filtered = ideas = pick = null;
+        surprise.disabled = true;
+        results.replaceChildren();
+        for (const id of ['trip-road-error','trip-more','trip-all']) show(id, false);
+        show('trip-info', byCar);
+        $('trip-mode').textContent = byCar ? 'Becsült autóút' : 'Légvonalban';
+        $('trip-radius').setAttribute('aria-label', byCar ? 'Legnagyobb autós távolság' : 'Keresési távolság légvonalban');
     }
+
+    function measure() {
+        resetRoutes();
+        const id = request;
+        function complete(meters) {
+            clearTimeout(timer);
+            distances = items.map((p,i) => ({p, meters:meters[i]}))
+                .filter(row => row.meters >= 0 && row.meters <= 100000)
+                .sort((a,b) => a.meters - b.meters);
+            filter();
+        }
+        if (!items.length || !byCar) {
+            complete(items.map(p => straightLineDistance(origin,p)));
+            return;
+        }
+        function failed(noRoad = false) {
+            if (id !== request || !dialog.open) return;
+            clearTimeout(timer);
+            if (!noRoad) {
+                worker?.terminate();
+                worker = null;
+            }
+            $('trip-count').textContent = 'Nincs útvonal';
+            $('trip-road-error').querySelector('span').textContent = noRoad
+                ? 'Nincs közeli autóút az indulási pontnál. Válassz másik helyet.'
+                : 'Az úthálózat nem érhető el. Próbáld újra, vagy válts légvonalbeli keresésre.';
+            show('trip-retry', !noRoad);
+            show('trip-road-error', true);
+        }
+        $('trip-count').textContent = worker ? 'Útkeresés…' : 'Úthálózat betöltése…';
+        try {
+            worker ??= new Worker('./routing.js');
+            worker.onmessage = ({data}) => {
+                if (id !== request || data.id !== id || !dialog.open) return;
+                if (data.error || !data.meters) failed(!data.error);
+                else complete(data.meters);
+            };
+            worker.onerror = () => failed();
+            timer = setTimeout(failed, 30000);
+            // Csak koordinátákat adunk át, a személyes mentésekre nincs szükség.
+            worker.postMessage({id, origin:{lat:origin.lat,lng:origin.lng},
+                points:items.map(({lat,lng}) => ({lat,lng}))});
+        } catch {
+            failed();
+        }
+    }
+
+    $('trip-air').onclick = () => {
+        byCar = false;
+        measure();
+    };
+    $('trip-retry').onclick = () => {
+        byCar = true;
+        measure();
+    };
 
     const visited = row => linked.get(row.p.id)?.status === 'visited';
 
@@ -87,8 +150,11 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         const name = el('span');
         name.append(el('strong','',p.name),
             el('small','muted',[p.city, C[p.category][1]].filter(Boolean).join(' · ')));
-        const distance = meters < 1000 ? Math.round(meters) + ' m' : km.format(meters/1000) + ' km';
-        title.append(categoryIcon(p.category), name, el('span','trip-distance', distance));
+        const distance = meters < 999.5 ? Math.round(meters) + ' m' : km.format(meters/1000) + ' km';
+        const badge = el('span','trip-distance');
+        if (byCar) badge.append(mapIcon('car'));
+        badge.append((byCar ? 'kb. ' : '') + distance);
+        title.append(categoryIcon(p.category), name, badge);
         if (map) title.title = 'Mutasd a térképen';
         if (map) title.onclick = () => {
             const place = linked.get(p.id) || p;
@@ -150,12 +216,10 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
     async function load() {
         const current = ++session;
         show('trip-failed', false);
-        show('trip-more', false);
-        show('trip-all', false);
+        resetRoutes();
         $('trip-count').textContent = 'Helyek betöltése…';
-        surprise.disabled = town.disabled = $('trip-town').querySelector('button').disabled = true;
-        results.replaceChildren();
-        items = distances = null;
+        town.disabled = $('trip-town').querySelector('button').disabled = true;
+        items = null;
         const groups = await Promise.allSettled(keys.map(getCategory));
         if (current !== session || !dialog.open) return;
         const failed = keys.filter((key,i) => groups[i].status === 'rejected');
@@ -252,6 +316,10 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         if (dialog.open) return;
         session++;
         locationRequest++;
+        request++;
+        clearTimeout(timer);
+        worker?.terminate();
+        worker = null;
         origin = items = distances = filtered = ideas = linked = pick = null;
         results.replaceChildren();
         towns.clear();

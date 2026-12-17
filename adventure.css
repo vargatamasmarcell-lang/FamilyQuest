@@ -90,3 +90,15 @@ span.trip-save {background:none}
     .trail-art {right:-12px}
     .trip-title .category-icon {width:30px; height:32px}
 }
+
+#trip-info {margin:0 0 12px; line-height:1.55}
+#trip-info summary {cursor:pointer; padding:4px 0}
+#trip-info[open] summary {color:var(--accent); margin-bottom:5px}
+#trip-road-error span {display:block; margin-bottom:10px}
+#trip-road-error button {margin:0 4px 6px 0; font-size:13px}
+.trip-distance {display:inline-flex; gap:5px; align-items:center; white-space:nowrap}
+.trip-distance .map-icon {width:17px; height:17px}
+@media (max-width:510px) {
+    .trip-distance {flex-direction:column; gap:2px; align-items:flex-end; font-size:13px}
+    .trip-heading strong {font-size:15px}
+}
