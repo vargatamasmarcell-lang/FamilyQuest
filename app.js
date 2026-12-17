@@ -86,8 +86,8 @@ function sorted(a){return [...a].sort((a,b)=>(b.date||'').localeCompare(a.date||
 function placeButton(p){const cat=C[p.category],b=el('button','place');b.type='button';b.onclick=()=>openDetail(p.id);if(p.photo){const img=el('img','symbol');img.src=p.photo;img.alt='';img.loading='lazy';b.append(img)}else b.append(categoryIcon(p.category,'symbol'));const info=el('span');info.append(el('strong','',p.name+(p.favorite?' ♥':'')),el('span','sub',[p.city,cat[1],p.status==='planned'?'Bakancslista':p.date,p.demo?'Minta':null].filter(Boolean).join(' · ')));if(p.notes)info.append(el('span','notes',p.notes));b.append(info,el('span','rating',p.rating?'★ '+p.rating:''));return b}
 function renderList(target,items,empty,cta=false){const root=$(target);root.replaceChildren();if(!items.length){const div=el('div','empty',empty);if(cta){const b=el('button','','＋ Új hely');b.onclick=()=>openEditor(view==='wishlist'?{status:'planned',date:''}:{});div.append(b)}root.append(div)}else items.forEach(p=>root.append(placeButton(p)))}
 function renderNav() {
+    const icons = $('nav-icons')?.content;
     for (const root of [$('desktop-nav'), $('mobile-nav')]) {
-        const icons = root.id === 'mobile-nav' ? $('mobile-icons')?.content : null;
         root.replaceChildren();
         for (const [id, icon, label] of NAV) {
             const b = el('button', 'nav' + (view === id ? ' active' : ''));

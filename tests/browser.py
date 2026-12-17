@@ -202,13 +202,16 @@ def check(browser, url, width, height):
     page.locator(nav + ' button').nth(4).click()
     expect(ratios('museum')).to_contain_text(f"1 / {counts['museum']}")
     expect(ratios('museum')).not_to_contain_text('· 0%')
+    def nav_icons(selector):
+        return page.locator(selector + ' .nav-icon svg').evaluate_all('icons => icons.map(icon => icon.outerHTML)')
+
+    assert nav_icons('#desktop-nav') == nav_icons('#mobile-nav')
     for i, label in enumerate(['Főoldal', 'Térkép', 'Élmények', 'Bakancslista', 'Statisztika', 'Beállítás']):
         button = page.locator(nav + ' button').nth(i)
         expect(button).to_have_accessible_name(label)
         button.click()
         expect(button).to_have_attribute('aria-current', 'page')
-        if mobile:
-            expect(button.locator('.nav-icon svg')).to_be_visible()
+        expect(button.locator('.nav-icon svg')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, i)
     page.on('dialog', lambda dialog: dialog.accept())
     with page.expect_download() as download:

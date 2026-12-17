@@ -10,7 +10,12 @@
 .leaflet-popup-content .discovery-save{display:block;margin-top:8px}
 @media(min-width:701px) and (max-width:920px){.metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.mobile-nav .nav{overflow-wrap:anywhere}main{scroll-padding-bottom:85px}button{scroll-margin-bottom:85px}}
-.mobile-nav .nav-icon svg{display:block;width:22px;height:22px;margin:0 auto 2px;filter:drop-shadow(0 1px 1px #0a233535)}
+.nav .nav-icon{flex:none}
+.nav .nav-icon svg{display:block;width:22px;height:22px;margin:auto;filter:drop-shadow(0 1px 1px #0a233535)}
+.mobile-nav .nav-icon svg{margin-bottom:2px}
+@media(min-width:701px) and (max-width:1100px){
+    #desktop-nav .nav{gap:9px;padding-inline:8px}
+}
 @media(max-width:380px){.mobile-nav{grid-template-columns:1fr 1fr 1fr 1.24fr 1fr 1fr}.metric{gap:6px;padding:8px}.metric .emoji{min-width:32px;padding:3px}.two{grid-template-columns:1fr}}
 
 /* V0.4 – keresés és térkép */
