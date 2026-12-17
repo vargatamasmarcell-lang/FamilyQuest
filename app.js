@@ -121,7 +121,25 @@ function setView(v, opts = {}) {
     window.scrollTo({top: 0, behavior: 'auto'});
 }
 function render(){const visited=places.filter(p=>p.status==='visited'),planned=places.filter(p=>p.status==='planned'),cities=new Set(visited.map(p=>p.city.toLocaleLowerCase('hu')).filter(Boolean));renderNav();const titles={home:['Üdv újra, Család! 👋','Minden közös kaland egy helyen.'],map:['Élménytérkép','Fedezd fel a már meglátogatott és tervezett helyeket.'],experiences:['Élményeink','A közös kalandok naplója.'],wishlist:['Bakancslista','A következő családi kalandok.'],stats:['Statisztikák','Így fedezitek fel a világot.'],settings:['Beállítások','Helyi adatok kezelése.']}[view];$('page-title').textContent=titles[0];$('page-subtitle').textContent=titles[1];
-$('metrics').replaceChildren();for(const [icon,num,label,action] of [['📍',visited.length,'Meglátogatott hely',()=>setView('experiences')],['🏙️',cities.size,'Település',()=>setView('stats')],['🚩',planned.length,'Bakancslista',()=>setView('wishlist')],['♥',places.filter(p=>p.favorite).length,'Kedvenc',()=>setView('home',{favorite:true})]]){const card=el('button','metric'),info=el('span');card.onclick=action;info.append(el('strong','',num),el('span','muted',label));card.append(el('span','emoji',icon),info);$('metrics').append(card)}
+$('overview').classList.toggle('home-overview', view === 'home');
+$('metrics').replaceChildren();
+for (const [key,icon,num,label,action] of [
+    ['pin','📍',visited.length,view === 'home' ? 'Látogatás' : 'Meglátogatott hely',()=>setView('experiences')],
+    ['city','🏙️',cities.size,'Település',()=>setView('stats')],
+    ['flag','🚩',planned.length,'Bakancslista',()=>setView('wishlist')],
+    ['favorites','♥',places.filter(p=>p.favorite).length,'Kedvenc',()=>setView('home',{favorite:true})]
+]) {
+    const card = el('button','metric');
+    const info = el('span');
+    const symbol = el('span','emoji');
+    card.dataset.metric = key;
+    card.onclick = action;
+    symbol.setAttribute('aria-hidden','true');
+    symbol.append(view === 'home' ? mapIcon(key) : icon);
+    info.append(el('strong','',num),el('span','muted',label));
+    card.append(symbol,info);
+    $('metrics').append(card);
+}
 renderFilters();
 show('dashboard',['home','map','experiences','wishlist'].includes(view));show('map-panel',view==='home'||view==='map');show('list-panel',view!=='map');show('lower',view==='home'||view==='stats');show('goals-panel',view==='home');show('settings',view==='settings');show('metrics',view!=='settings');show('filters',['home','map','experiences','wishlist'].includes(view));show('all-places',view==='home');show('search',['home','map','experiences','wishlist'].includes(view));$('dashboard').classList.toggle('single',view!=='home');$('lower').classList.toggle('single',view==='stats');
 const items=filtered();$('list-title').textContent=view==='wishlist'?'Tervezett helyek':view==='experiences'?'Meglátogatott helyek':favoriteOnly?'Kedvenc helyek':'Legutóbbi élmények';renderList('places',view==='home'&&!favoriteOnly?sorted(items.filter(p=>p.status==='visited')).slice(0,5):sorted(items),'Nincs megjeleníthető hely. Adj hozzá egy új élményt!',true);renderList('goals',sorted(items.filter(p=>p.status==='planned')).slice(0,4),'Még nincs célpont a bakancslistán.');

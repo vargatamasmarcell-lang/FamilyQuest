@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import osmium
-from shapely import coverage_is_valid, from_geojson
+from shapely import coverage_is_valid, coverage_simplify, from_geojson, get_parts
 from shapely.geometry import mapping
 from shapely.ops import polylabel
 
@@ -47,3 +47,18 @@ collection = dict(type='FeatureCollection', source='OpenStreetMap contributors /
                   license='ODbL-1.0', timestamp=sys.argv[2], features=features)
 Path('geo/counties.geojson').write_text(
     json.dumps(collection, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+
+# A főoldali ábra közös éleit együtt egyszerűsítjük. A besorolás a GeoJSON-t használja.
+
+mini = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 455">',
+        '<!-- © OpenStreetMap contributors, ODbL 1.0, see LICENSE.txt -->', '<g id="country">']
+shapes = coverage_simplify([regions[iso][2] for iso in sorted(regions)], tolerance=0.024)
+for iso, shape in zip(sorted(regions), shapes):
+    paths = []
+    for polygon in get_parts(shape):
+        for ring in [polygon.exterior, *polygon.interiors]:
+            points = [f'{(x-16)*100:.0f},{(48.7-y)*147:.0f}' for x, y in ring.coords[:-1]]
+            paths.append('M' + ' '.join(points) + 'Z')
+    mini.append(f'<path id="{iso}" d="{"".join(paths)}"/>')
+mini.append('</g></svg>')
+Path('geo/mini.svg').write_text('\n'.join(mini) + '\n', encoding='utf-8')

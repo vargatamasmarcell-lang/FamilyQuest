@@ -3,6 +3,7 @@ import json
 import re
 import struct
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icons/icon.svg',
@@ -51,3 +52,8 @@ assert sorted(f['id'] for f in geo['features']) == ['HU-' + code for code in cod
 for region in geo['features']:
     assert region['properties']['name'] and region['properties']['relation']
     assert region['geometry']['type'] in ('Polygon', 'MultiPolygon')
+
+mini = ET.parse('geo/mini.svg').getroot()
+assert mini.find(".//*[@id='country']") is not None
+assert sorted(path.get('id') for path in mini.findall('.//{*}path') if path.get('d')) == [
+    'HU-' + code for code in codes]

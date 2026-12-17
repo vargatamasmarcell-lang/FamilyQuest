@@ -1,4 +1,4 @@
-# FamilyQuest V0.7
+# FamilyQuest V0.7.1
 
 ## Közzététel GitHub Pagesen
 
@@ -7,6 +7,8 @@ A tároló **Settings → Pages → Build and deployment → Source** beállít�
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
 
 ## Magyarország felfedezése
+
+A **Főoldal** kördiagramja azt mutatja, hogy a 19 vármegyéből és Budapestből hány területen jártatok már. A minitérkép a statisztikában használt öt színnel jelöli az egyedi helyek számát. Az országos kártyáról megnyitható a részletes statisztika. A négy színes gomb a teljes napló látogatásait, településeit, terveit és kedvenceit összesíti, így a külföldi helyek és az ismételt látogatások is megmaradnak a számlálókon.
 
 A **Statisztika** menüben az országos áttekintő térképen vagy a ranglistán válassz egy vármegyét vagy Budapestet. Az adatlap az egyedi helyek és a kedvencek számát, a kategóriákat, a helyezést és az utolsó három helyszínt mutatja. A **Térképen** gomb az egész országot mutatja, az adatlapon a kiválasztott területre nagyíthatsz.
 
@@ -21,7 +23,7 @@ A **Vármegyeréteg** a térkép alatti kapcsolóval vagy a jobb felső Magyaror
 
 ### Határadatok frissítése
 
-A verziózott `geo/counties.geojson` fájl az OpenStreetMap közreműködőinek munkáján alapul, [ODbL 1.0](https://www.openstreetmap.org/copyright) licenccel. A határok a Geofabrik Magyarország-kivonatának 6-os szintű közigazgatási relációiból származnak. A pontok besorolása helyben történik a teljes felbontású határokkal, a belső gyűrűket is figyelembe véve. Csak az áttekintő ábrát egyszerűsítjük. A fájl első használatkor töltődik be, majd a service worker gyorsítótárazza.
+A verziózott `geo/counties.geojson` fájl az OpenStreetMap közreműködőinek munkáján alapul, [ODbL 1.0](https://www.openstreetmap.org/copyright) licenccel. A határok a Geofabrik Magyarország-kivonatának 6-os szintű közigazgatási relációiból származnak. A pontok besorolása helyben történik a teljes felbontású határokkal, a belső gyűrűket is figyelembe véve. A határfájl első használatkor töltődik be, majd a service worker gyorsítótárazza. A főoldal látogatások nélkül csak a kis méretű `geo/mini.svg` rajzot igényli. A két fájlt ugyanaz az export állítja elő. Az egyszerűsített határokat csak megjelenítésre használjuk.
 
 A hét kategória heti újragenerálásától függetlenül, a projekt gyökeréből, friss `hungary.osm.pbf` fájllal, `osmium-tool` és GEOS 3.12 vagy újabb verzió mellett frissíthető a határfájl.
 
