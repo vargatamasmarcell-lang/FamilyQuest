@@ -292,14 +292,35 @@
         $('more-counties').textContent = expanded ? 'Kevesebb' : 'Mind a 20 terület';
     }
 
+    function totals(areas) {
+        const explored = areas.filter(r => r.visits.length).length;
+        const total = areas.reduce((sum,r) => sum+r.visits.length,0);
+        return {explored, total, percent:explored * 5};
+    }
+
+    function renderJourney(areas) {
+        const {explored, total, percent} = totals(areas);
+        $('journey-percent').textContent = percent + '%';
+        $('journey-arc').setAttribute('stroke-dasharray',percent + ' 100');
+        $('journey-areas').textContent = explored + ' / 20 terület';
+        $('journey-places').textContent = total + ' egyedi hely';
+        const visits = $('mini-visits');
+        visits.replaceChildren();
+        for (const r of areas) {
+            if (!r.visits.length) continue;
+            const shape = document.createElementNS(svgNS,'use');
+            shape.setAttribute('href','geo/mini.svg#' + r.id);
+            shape.setAttribute('fill',level(r.visits.length)[2]);
+            visits.append(shape);
+        }
+    }
+
     function renderStats() {
         $('county-status').replaceChildren();
         $('county-data').hidden = false;
         if (previousChart === places) return;
         if (!regions[0].path) makeChart();
-        const explored = ranking.filter(r => r.visits.length).length;
-        const total = regions.reduce((sum,r) => sum+r.visits.length,0);
-        const percent = explored * 5;
+        const {explored, total, percent} = totals(regions);
         const ring = el('strong','country-ring',percent+'%');
         ring.style.setProperty('--progress',percent+'%');
         const headline = el('div');
@@ -341,6 +362,12 @@
                 const retry = el('button','subtle','Újrapróbálás');
                 retry.onclick = renderCounties;
                 $('county-status').replaceChildren('A vármegyehatárok nem érhetők el. ',retry);
+            } else if (view === 'home') {
+                $('journey-percent').textContent = '–';
+                $('journey-arc').setAttribute('stroke-dasharray','0 100');
+                $('mini-visits').replaceChildren();
+                $('journey-areas').textContent = 'Nincs adat';
+                $('journey-places').textContent = 'Újrapróbálás';
             } else notify('A vármegyehatárok nem töltődtek be. Próbáld újra később.');
             return false;
         }
@@ -364,18 +391,26 @@
 
     renderCounties = async () => {
         show('hungary',view === 'stats');
+        show('journey',view === 'home');
         if (lastPlaces !== places) {
             lastPlaces = previousChart = undefined;
         }
-        if (view !== 'stats' && !active) return;
-        if (await ready() && view === 'stats') renderStats();
+        // Látogatások nélkül elég a kis SVG, a teljes határfájlt később kérjük le.
+        if (view === 'home' && !active && !places.some(p => p.status === 'visited' && !p.demo)) {
+            renderJourney([]);
+            return;
+        }
+        if (view !== 'stats' && view !== 'home' && !active) return;
+        if (!await ready()) return;
+        if (view === 'stats') renderStats();
+        if (view === 'home') renderJourney(regions);
     };
     $('more-counties').onclick = () => {
         const more = $('more-counties');
         more.setAttribute('aria-expanded',String(more.getAttribute('aria-expanded') !== 'true'));
         renderRanking();
     };
-    $('county-stats-link').onclick = () => {
+    $('journey-open').onclick = $('county-stats-link').onclick = () => {
         setView('stats');
         $('hungary').scrollIntoView({block:'start'});
     };
@@ -397,4 +432,5 @@
     } else {
         $('county-switch').disabled = true;
     }
+    renderCounties();
 })();

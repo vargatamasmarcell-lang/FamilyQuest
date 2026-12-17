@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='familyquest-shell-v7-icons';
+const CACHE='familyquest-shell-v7-1';
 const SHELL=[
-    './','./index.html','./style.css','./app.js','./map-ui.js','./basemap.js','./map.css','./counties.js','./counties.css',
+    './','./index.html','./style.css','./app.js','./map-ui.js','./basemap.js','./map.css','./counties.js','./counties.css','./geo/mini.svg',
     './vendor/leaflet.js','./vendor/leaflet.css','./vendor/maplibre-gl.js',
     './vendor/maplibre-gl.css','./vendor/leaflet-maplibre-gl.js',
     './auth.js','./supabase-config.js','./vendor/supabase-auth.min.js','./discovery.js','./vendor/supercluster.min.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png'];
