@@ -1,10 +1,18 @@
-# FamilyQuest V0.8
+# FamilyQuest V0.9
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+
+## Kalandkereső
+
+A **Főoldal** és a **Térkép** nézetben koppints a **Hova menjünk ma?** gombra. A keresés a térkép közepéről indul, alapból 25 km-es körben. Az 5, 10, 25, 50 és 100 km-es körök és a kategóriaszűrő a térkép szűrőitől függetlenek. A lista légvonalban mért távolság szerint rendezett.
+
+A **Saját helyem** gomb egyszer kér helyzetet a böngészőtől. A Kalandkereső ezt csak helyben, az ablak bezárásáig használja. Engedély nélkül is kereshetsz a térkép közepéről vagy településnévvel, akár ékezet nélkül. A települések becsült középpontját a betöltött helyszínek szélességi és hosszúsági koordinátáinak mediánja adja. A hét helyi JSON-fájl és a letöltési gyorsítótár közös a térképpel. Hiányzó kategória esetén a lista és a településbecslés hiányos lehet, a letöltés újrapróbálható.
+
+A **Lepj meg!** a szűrőknek megfelelő, még meg nem látogatott helyek közül választ, beleértve a tervezetteket is. A mentett helyeket az alkalmazás OSM-azonosítóval vagy kézi felvitelnél azonos kategória és név alapján, 100 méteren belül párosítja. A hely nevére koppintva megnyílik a térképes adatlap. A **Bakancslistára** egyből elmenti a helyet. A **Google Maps** és a **Waze** külső hivatkozásai csak a cél koordinátáit adják át megnyitáskor. A funkcióhoz nincs szükség API-kulcsra.
 
 ## Magyarország felfedezése
 
@@ -106,6 +114,7 @@ Az adatbázishoz az `osmium-tool` és a Python `osmium`, `shapely` csomagjai sz�
 ```sh
 python3 -m pip install osmium 'shapely>=2' playwright
 node --check app.js
+node --check adventure.js
 node --check map-ui.js
 node --check basemap.js
 node --check counties.js

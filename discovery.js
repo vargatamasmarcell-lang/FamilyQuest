@@ -92,7 +92,7 @@
         }
 
         if (p.hours) popup.append(el('p', '', 'Nyitvatartás (OSM): ' + p.hours));
-        popup.append(link);
+        popup.append(link, directionsFor(p));
         return popup;
     }
 
@@ -139,11 +139,11 @@
             }
         }
         for (const p of saved.values()) {
-            if (p.id.startsWith('osm:') || !window.L) continue;
+            if (p.id.startsWith('osm:')) continue;
             const candidates = byName.get(p.category + ':' + normalize(p.name)) || [];
             let best, distance = 100;
             for (const other of candidates) {
-                const delta = L.latLng(p).distanceTo(other);
+                const delta = straightLineDistance(p, other);
                 if (delta < distance) {
                     distance = delta;
                     best = other;
@@ -378,6 +378,7 @@
         updateMap();
     };
 
+    setupAdventure({keys, getCategory, linkedPlaces, choose});
     if (map) {
         document.querySelector('.discovery').hidden = false;
         scope.onchange = drawDiscovery;

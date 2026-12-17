@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icons/icon.svg',
+for name in ['index.html', 'style.css', 'app.js', 'adventure.js', 'adventure.css', 'discovery.js', 'sw.js', 'icons/icon.svg',
              'counties.js', 'counties.css', 'map-ui.js', 'map.css', 'basemap.js',
              'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/leaflet.LICENSE',
              'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.LICENSE',

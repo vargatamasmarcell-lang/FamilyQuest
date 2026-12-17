@@ -1,0 +1,92 @@
+#adventure-open {
+    --trail: #18392e;
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; padding: 11px 18px; margin: 0 0 14px; border-radius: 16px;
+    background: var(--trail); text-align: left;
+}
+html[data-theme=light] #adventure-open {--trail:#e0f2df}
+#adventure-open strong {display:block; font-size:clamp(16px,4.6vw,20px); line-height:1.35}
+.trail-art {position:absolute; right:0; top:0; height:100%; width:auto; z-index:-2}
+#adventure-open::before {
+    content:''; position:absolute; inset:0; z-index:-1;
+    background:linear-gradient(90deg,var(--trail) max(40%,100% - 340px),transparent max(75%,100% - 145px));
+}
+.trail-arrow {
+    width:34px; height:34px; display:grid; place-items:center;
+    border-radius:50%; background:#113c32ed; color:white; font-size:20px;
+    transition:transform .2s ease;
+}
+#adventure-open:hover .trail-arrow {transform:translateX(3px)}
+#adventure {--pad:22px; padding:0 var(--pad) var(--pad); overscroll-behavior:contain}
+#adventure .dialog-header {
+    position:sticky; top:0; z-index:1; background:var(--panel);
+    padding:16px 0 12px; margin:0;
+}
+.trip-start, #trip-town, .trip-heading, .trip-filters, .trip-actions, .route-links {
+    display:flex; gap:8px; align-items:center;
+}
+.trip-start button, .trip-save, .route-links a {
+    display:inline-flex; align-items:center; justify-content:center;
+    gap:6px; min-height:42px; padding:8px; font-size:14px; font-weight:650;
+}
+.trip-start button {flex:1}
+.trip-start .map-icon, .trip-save .map-icon {width:17px; height:17px; color:var(--accent)}
+#trip-town {margin-top:8px}
+#trip-input, #trip-category {font-size:16px}
+#trip-origin, #trip-message {margin:9px 0}
+#trip-message:empty {display:none}
+#trip-message, .trip-error, #trip-failed {color:var(--muted); font-size:14px}
+#trip-radius {display:grid; grid-template-columns:repeat(5,1fr); gap:5px}
+#trip-radius button {padding:6px 0; font-size:14px}
+#trip-radius [aria-pressed=true] {
+    color:var(--accent); background:var(--green); border-color:var(--accent); font-weight:750;
+}
+.trip-filters {margin-top:10px; gap:16px}
+.trip-filters label {display:flex; align-items:center; min-height:42px; color:var(--text); white-space:nowrap; cursor:pointer}
+#trip-hide {width:18px; height:18px; margin:0 3px 0 0; accent-color:var(--accent)}
+.trip-heading {padding:14px 0; margin-top:12px; border-top:1px solid var(--line); justify-content:space-between}
+.trip-heading strong {display:block; font-size:17px}
+#surprise:disabled {cursor:default}
+#trip-results {display:grid; gap:10px; grid-template-columns:minmax(0,1fr)}
+.trip-card {border-radius:15px; border:1px solid var(--line); background:var(--raised); padding:12px}
+.trip-title {
+    display:grid; width:100%; align-items:center; gap:10px; text-align:left; padding:0;
+    grid-template-columns:auto minmax(0,1fr) auto; border:0; overflow-wrap:anywhere;
+}
+.trip-title strong, .trip-title small {display:block}
+button.trip-title:hover strong {color:var(--accent); text-decoration:underline}
+.trip-title .category-icon {width:38px; height:38px; border-radius:12px; background:color-mix(in srgb,var(--category) 15%,transparent)}
+.trip-title .map-icon {width:22px; height:22px}
+.trip-distance {font-size:14px; font-weight:750; color:var(--accent)}
+.trip-actions {margin-top:10px; justify-content:space-between; flex-wrap:wrap}
+.trip-save {background:var(--green); color:var(--accent); border-radius:10px}
+span.trip-save {background:none}
+.route-links {flex-wrap:wrap}
+.route-links a, .leaflet-popup-content .route-links a {
+    color:var(--text); text-decoration:none; font-size:13px;
+    border-radius:10px; border:1px solid var(--line); background:var(--panel);
+}
+.route-links .map-icon {width:13px; height:13px; color:var(--accent)}
+.route-links a:hover {border-color:var(--accent); color:var(--accent)}
+#detail-content .route-links, .leaflet-popup-content .route-links, #trip-more {margin-top:12px}
+#trip-more {width:100%}
+@media (max-width:510px) {
+    #adventure {--pad:14px}
+    #adventure-open {padding:10px 12px}
+    .trip-start button {font-size:13px; padding:6px 3px}
+    .trip-filters {display:block}
+    .trip-heading {margin-top:0; padding:10px 0}
+    .trip-actions, .trip-save, .trip-actions .route-links {width:100%}
+    .trip-actions .route-links a {flex:1; padding-inline:4px; gap:3px; white-space:nowrap}
+    .trip-title {gap:7px}
+}
+@media (max-width:365px) {
+    #trip-radius button, .trip-start button {font-size:12px}
+    #trip-input {padding:9px 6px}
+    #trip-town button, #surprise {padding:9px}
+    .trip-start .map-icon {display:none}
+    .trip-heading small {font-size:11px}
+    .trail-art {right:-12px}
+    .trip-title .category-icon {width:30px; height:32px}
+}
