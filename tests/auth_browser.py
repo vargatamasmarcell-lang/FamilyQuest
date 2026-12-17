@@ -80,6 +80,10 @@ def check_auth(browser, url, width, height, mock_map, key):
     message = page.locator('#account-message')
     expect(page.locator('#account-form')).to_be_hidden()
     expect(message).to_contain_text('nem érhető el')
+    expect(page.locator('#account-title')).to_have_text('Helyi mentés')
+    expect(page.locator('#sync-panel')).to_be_hidden()
+    expect(page.locator('#account .account-note')).to_contain_text('JSON-mentés')
+    assert not requests
     original = json.dumps([dict(id='old', name='Régi emlék', lat=46, lng=18,
                                 photo='data:image/jpeg;base64,AAAA')])
     page.evaluate('([k,v])=>localStorage.setItem(k,v)', [key, original])
