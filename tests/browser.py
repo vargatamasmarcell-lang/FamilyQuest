@@ -8,6 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 from auth_browser import check_auth
+from sync_browser import check_sync
 from map_browser import check_styles
 from county_browser import check_counties
 
@@ -270,5 +271,6 @@ if __name__ == '__main__':
             check_counties(browser, url, *size, mock_map, KEY)
             check(browser, url, *size)
             check_auth(browser, url, *size, mock_map, KEY)
+        check_sync(browser, url, mock_map, KEY)
         browser.close()
         server.shutdown()

@@ -27,7 +27,15 @@
     const {projectRef, publishableKey} = window.familyQuestSupabase || {};
     if (!/^[a-z0-9]{20}$/.test(projectRef) ||
         !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey) ||
-        !window.FamilyQuestAuth?.AuthClient || !window.crypto?.subtle) return;
+        !window.FamilyQuestAuth?.AuthClient || !window.crypto?.subtle) {
+        opener.title = settings.textContent = $('account-title').textContent = 'Helyi mentés';
+        opener.setAttribute('aria-label', opener.title);
+        $('account-state').textContent = 'A helyeket és fotókat csak ez a böngésző tárolja.';
+        message.textContent = 'A bejelentkezés és a felhőmentés jelenleg nem érhető el.';
+        dialog.querySelector('.account-note').textContent =
+            'A helyeid és fotóid ebben a böngészőben maradnak. Másik eszközre a Beállítások menüben készített JSON-mentéssel viheted át őket.';
+        return;
+    }
 
     const redirectTo = new URL('./', location.href).href;
     const client = new FamilyQuestAuth.AuthClient({
@@ -39,6 +47,13 @@
         persistSession: true,
         autoRefreshToken: true
     });
+
+    cloudJournal = startJournalSync(client, projectRef, publishableKey);
+    $('account-sync').onclick = () => {
+        dialog.close();
+        setView('settings');
+        $('sync-panel').scrollIntoView({block:'center'});
+    };
 
     function status(text, error = false) {
         message.textContent = text;
@@ -147,6 +162,7 @@
     client.onAuthStateChange((event, session) => {
         const previous = user?.id;
         user = session?.user;
+        if (previous !== user?.id) cloudJournal.switchUser(user?.id);
         const label = user ? 'Saját fiók' : 'Bejelentkezés';
         opener.title = settings.textContent = label;
         opener.setAttribute('aria-label', label);

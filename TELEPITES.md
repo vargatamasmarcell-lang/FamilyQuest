@@ -1,4 +1,4 @@
-# FamilyQuest V0.7.1
+# FamilyQuest V0.8
 
 ## Közzététel GitHub Pagesen
 
@@ -55,16 +55,25 @@ A helyben kiszolgált könyvtárak a következő npm-csomagokból származnak. A
 
 A térkép vendégként is használható. A fiók az oldal tetején lévő profilgombbal és a **Beállítások** menüből érhető el. A regisztrációhoz e-mail-cím és legalább nyolc karakteres jelszó kell. A megerősítő és a jelszó-visszaállító hivatkozást ugyanabban a böngészőprofilban nyisd meg, ahol a levelet kérted. A PKCE-ellenőrzés ehhez a böngészőhöz köti a kód beváltását.
 
-A bejelentkezési adatokat a Supabase Auth kezeli. Az alkalmazás a munkamenetet a böngészőben, a `familyquest.auth.<projektazonosító>` kulcs alatt őrzi. A kijelentkezés az adott böngésző munkamenetét zárja le. A helyek és a fotók továbbra is közösek ugyanazon böngészőprofilon belül, kijelentkezés után is láthatók. A fiókadatok és a munkamenet nem kerülnek a JSON-mentésbe. Ez a verzió nem szinkronizál eszközök között.
+### Privát felhőmentés
+
+- A bejelentkezés önmagában nem tölt fel élményeket. A **Beállítások → Felhőmentés** részen eszközönként kapcsolhatod be a fiókos naplót. Ha az első eszközön már vannak helyeid, jelöld be az átmásolást a bekapcsolás előtt. A második eszközön ugyanezzel a FamilyQuest-fiókkal jelentkezz be. A jelölőnégyzetet csak akkor használd, ha annak az eszköznek a saját vendéghelyeit is hozzá akarod adni.
+- A helyek, a bakancslista, a kedvencek, a jegyzetek és a tömörített JPEG-képek a fiókhoz tartoznak. A téma, az alaptérkép és a mintahelyek eszközönként külön maradnak. A régi vendégnapló változatlanul megmarad. Az átmásolás nem tartja folyamatosan azonos állapotban a vendég- és a fiókos naplót.
+- A mentés először a böngésző IndexedDB-tárhelyére kerül. A szinkronizálás mentés, újracsatlakozás, előtérbe hozás és megnyitott alkalmazás mellett nagyjából percenként fut. Kézzel a **Szinkronizálás most** gombbal indítható. Szerkesztés alatt a letöltött változások alkalmazása várakozik. Bezárt alkalmazásban nincs háttérküldés. Az offline munkához előbb online nyisd meg a naplót az adott eszközön.
+- Az azonosító alapján különböző helyeket az alkalmazás összefésüli. Ha két eszköz ugyanazt a helyet egymástól függetlenül módosította, a helyi változat „(másolat)” néven marad meg. Törlés és párhuzamos szerkesztés esetén a szerkesztett változat marad meg. Egyébként a törlés és a JSON-visszaállítás a többi eszközre is átterjed. Készíts külön biztonsági mentést is, mert a szinkronizálás nem tart meg korábbi verziókat.
+- Kijelentkezéskor a vendégnapló jelenik meg. A fiókos másolat a `familyquest.journals` IndexedDB-ben marad projektenként és felhasználónként elkülönítve. A **Vissza a helyi naplóhoz** megállítja a szinkronizálást az adott böngészőben. A még függő változások a következő bekapcsoláskor folytatódnak. Megosztott gépen használj külön böngészőprofilt. A böngészőadatok törlése a helyi módosításokat és vendéghelyeket is eltávolítja.
+- A Supabase Auth munkamenet kulcsa `familyquest.auth.<projektazonosító>`. A JSON-mentés kizárólag az aktuális naplót tartalmazza. A Supabase PostgreSQL a fotókat a helyekkel együtt, ugyanabban a jogosultságokkal védett sorban tárolja. Nincsenek nyilvános fotócímek. A hozzáférést soronkénti jogosultságkezelés (RLS) védi. A rendszergazda számára a tartalom olvasható.
+- Változáskor a teljes naplót küldjük, változatlan verziónál csak rövid ellenőrzés történik. A kliens 11 MiB feletti kérést helyben tart, az adatbázis soronként 12 MiB-ra korlátozza a JSON-t. A szolgáltató ennél kisebb korlátot is alkalmazhat. A hibaüzenetet követően készíts JSON-mentést és csökkentsd a fotók számát.
 
 ### Beállítás a közzététel előtt
 
 1. A FamilyQuest Supabase-projektben engedélyezd az e-mailes regisztrációt és az e-mail-cím megerősítését. Állítsd a jelszó minimális hosszát legalább nyolc karakterre.
 2. Az **Authentication → URL Configuration** alatt a Site URL és az engedélyezett visszatérési cím legyen `https://vargatamasmarcell-lang.github.io/FamilyQuest/`. Helyi próbához külön engedélyezett címként vehető fel a `http://127.0.0.1:3000/`. Kerüld a teljes GitHub Pages tartomány engedélyezését.
-3. A `supabase-config.js` fájlban a `projectRef` a projektazonosító, a `publishableKey` az API Keys oldalon elérhető nyilvános, `sb_publishable_` kezdetű kulcs. Üres beállítás esetén az alkalmazás nem kér be jelszót. Adatbázisjelszó, titkos API-kulcs és adminisztrátori kulcs nem kerülhet a kliensbe. Ehhez a verzióhoz nincs szükség saját táblára vagy tárolóra.
-4. Az alapértelmezett Supabase levélküldés tesztelésre szolgál, a címzettek és az óránkénti levelek száma korlátozott lehet. Külső felhasználók meghívása előtt ellenőrizd a korlátokat és az SMTP-beállításokat.
+3. A Supabase SQL Editorban futtasd a `supabase/migrations/202612170001_familyquest.sql` fájlt. Az adatbázis a hitelesített felhasználó saját sorát láthatja a `familyquest_journals` táblában. A `familyquest_sync` függvény verzióellenőrzéssel ír. A Data API-ban a public séma legyen elérhető.
+4. A `supabase-config.js` fájlban a `projectRef` a projektazonosító, a `publishableKey` az API Keys oldalon elérhető nyilvános, `sb_publishable_` kezdetű kulcs. Üres beállítás esetén az alkalmazás nem kér be jelszót. Adatbázisjelszó, titkos API-kulcs és adminisztrátori kulcs nem kerülhet a kliensbe.
+5. Az alapértelmezett Supabase levélküldés tesztelésre szolgál, a címzettek és az óránkénti levelek száma korlátozott lehet. Külső felhasználók meghívása előtt ellenőrizd a korlátokat és az SMTP-beállításokat.
 
-A böngészőteszt a Supabase szerver válaszait szimulálja, így nem küld e-mailt. Kiadás előtt ellenőrizd a valódi levél megérkezését, az oldalra történő visszatérést, a bejelentkezést és a kijelentkezést is.
+A böngészőteszt a Supabase szerver válaszait szimulálja, így nem küld e-mailt. Két külön böngészőprofilt használ az átmásolás, újracsatlakozás és konfliktuskezelés próbájához. Az adatbázis izolált PostgreSQL-próbája a projekt gyökeréből a `npm install --no-save --ignore-scripts @electric-sql/pglite@0.6.3` és a `node tests/journal.mjs` parancsokkal futtatható. A teszt ideiglenes, memóriában futó adatbázist használ. Kiadás előtt ellenőrizd a valódi levél megérkezését, az oldalra történő visszatérést, a bejelentkezést és a kijelentkezést is.
 
 A `vendor/supabase-auth.min.js` az `@supabase/auth-js@2.120.1` AuthClient exportját és a `tslib@2.8.1` szükséges részeit tartalmazza. Újraépítéshez üres munkakönyvtárban futtasd az alábbiakat, majd a csomagok licenceivel együtt másold a kimenetet a `vendor/` könyvtárba.
 
@@ -102,6 +111,7 @@ node --check basemap.js
 node --check counties.js
 node --check discovery.js
 node --check auth.js
+node --check sync.js
 node --check supabase-config.js
 node --check vendor/supabase-auth.min.js
 node --check sw.js
@@ -126,5 +136,5 @@ Az `osmium` alapból nem ír felül meglévő köztes fájlt. Újabb futtatásn�
 - A jelölőket a helyben tárolt [Supercluster 8.0.1](https://github.com/mapbox/supercluster) csoportosítja. A Supercluster és a KDBush ISC-licencei a `vendor/` mappában találhatók.
 - Az adatforrás az [OpenStreetMap közreműködőinek](https://www.openstreetmap.org/copyright) munkája, ODbL 1.0 licenccel, a [Geofabrik](https://download.geofabrik.de/europe/hungary.html) kivonatából. A kliens a saját statikus JSON-fájljait használja. Az alaptérképet az OpenFreeMap, tartalék módban az OpenStreetMap szolgáltatja. A külső szolgáltatók az IP-címet és a kért erőforrásokat láthatják.
 - Az **Új hely** űrlapon kézzel, térképen vagy GPS-szel választhatsz koordinátát. A GPS engedélyt és biztonságos környezetet igényel. A helyhez egy tömörített JPEG-fotó menthető.
-- A látogatásokat és fotókat helyben a `familyquest.places.v1`, a témát a `familyquest.theme` kulcs tárolja. A tárhely véges, a böngészőadatok törlése adatvesztést okozhat. A **Beállítások** alatt készíts rendszeresen biztonsági mentést. A visszaállítás megerősítés után lecseréli az adatokat. A JSON-mentés személyes adatokat tartalmazhat, kezeld privát fájlként.
+- A vendégként rögzített látogatásokat és fotókat helyben a `familyquest.places.v1`, a témát a `familyquest.theme` kulcs tárolja. A tárhely véges, a böngészőadatok törlése adatvesztést okozhat. A **Beállítások** alatt készíts rendszeresen biztonsági mentést. A visszaállítás megerősítés után lecseréli az adatokat. A JSON-mentés személyes adatokat tartalmazhat, kezeld privát fájlként.
 - Androidon a Chrome menüjéből telepítheted az alkalmazást. A service worker az alkalmazás saját felületét gyorsítótárazza. A térképhez és az adatfájlok letöltéséhez internetkapcsolat kell.

@@ -88,3 +88,24 @@ html[data-theme=light] #account-message.error {color:#b0202b}
     .header-actions #account-open {right:50px}
     .header-actions #theme {right:0}
 }
+
+/* V0.8 – privát napló */
+#account-sync {display:block;margin-top:8px}
+#sync-panel {
+    border:1px solid var(--line);border-radius:16px;margin:0 0 24px;
+    background:linear-gradient(115deg,color-mix(in srgb,#32caa1 9%,var(--panel)),var(--panel));
+    padding:clamp(12px,2vw,24px);font-size:14px;
+}
+.sync-title {display:flex;align-items:center;gap:12px}
+.sync-title svg {
+    width:44px;height:44px;flex:none;padding:9px;border-radius:14px;fill:none;stroke:var(--accent);
+    background:var(--green);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+}
+#sync-status {font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+#sync-panel[data-state=error] #sync-status {color:#ffb384}
+html[data-theme=light] #sync-panel[data-state=error] #sync-status {color:#93350e}
+#sync-start p,#sync-running p {max-width:65ch;color:var(--muted);margin:14px 0}
+#sync-copy-label {display:flex;align-items:center;gap:10px;margin-bottom:16px;cursor:pointer}
+#sync-copy {width:20px;height:20px;flex:none;accent-color:var(--accent)}
+#sync-panel button {max-width:100%;height:auto}
+@media(max-width:500px){#sync-panel button{width:100%}}
