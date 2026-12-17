@@ -11,7 +11,7 @@ for name in ['index.html', 'style.css', 'app.js', 'discovery.js', 'sw.js', 'icon
              'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/leaflet.LICENSE',
              'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.LICENSE',
              'vendor/leaflet-maplibre-gl.js', 'vendor/leaflet-maplibre-gl.LICENSE',
-             'auth.js', 'supabase-config.js', 'vendor/supabase-auth.min.js',
+             'auth.js', 'sync.js', 'supabase-config.js', 'vendor/supabase-auth.min.js',
              'vendor/supabase-auth.LICENSE', 'vendor/tslib.LICENSE',
              'vendor/supercluster.min.js', 'vendor/supercluster.LICENSE', 'vendor/kdbush.LICENSE']:
     assert Path(name).stat().st_size, name

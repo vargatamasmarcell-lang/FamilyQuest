@@ -15,13 +15,14 @@
 <script defer src="counties.js"></script>
 <script defer src="supabase-config.js"></script>
 <script defer src="vendor/supabase-auth.min.js"></script>
+<script defer src="sync.js"></script>
 <script defer src="auth.js"></script>
 <script defer src="vendor/maplibre-gl.js"></script>
 <script defer src="vendor/leaflet-maplibre-gl.js"></script>
 <script defer src="basemap.js"></script>
 </head>
 <body>
-<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.7.1 · Helyi adatmentés</div></aside>
+<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.8 · <span id="save-mode">Helyi mentés</span></div></aside>
 <main><header><div><div class="mobile-brand"><img src="icons/icon.svg" alt="">Family<span>Quest</span></div><div class="eyebrow">A CSALÁD KALANDJAI</div><h1 id="page-title">Üdv újra, Család! 👋</h1><p id="page-subtitle" class="muted">Minden közös kaland egy helyen.</p></div><div class="header-actions"><div id="search-box"><input type="search" id="search" autocomplete="off" aria-controls="suggestions" aria-expanded="false" role="combobox" aria-autocomplete="list" placeholder="Hely vagy település…" aria-label="Keresés név vagy település alapján"><div id="suggestions" role="listbox" aria-label="Keresési találatok" class="hidden"></div></div><button id="account-open" class="icon-button" aria-label="Bejelentkezés" title="Bejelentkezés" aria-haspopup="dialog">
 <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
 </button><button id="theme" class="icon-button" aria-label="Téma váltása">☀</button><button id="add" class="primary">＋ Új hely</button></div></header>
@@ -129,8 +130,24 @@
 <div><h2>FamilyQuest-fiók</h2><p id="account-state" class="muted">Vendégként használod az alkalmazást.</p></div>
 <button id="account-settings" aria-haspopup="dialog">Bejelentkezés</button>
 </div>
-<h2>Adatok és beállítások</h2><p class="muted settings-text">Az élményeket és képeket ez a böngésző tárolja. Más telefonra vagy számítógépre JSON-mentéssel viheted át. Az adatok nem kerülnek a GitHubra.</p><div class="button-row"><button id="export">↓ Biztonsági mentés</button><button id="import">↑ Visszaállítás</button><input id="import-file" type="file" accept=".json,application/json" hidden></div><h3 class="section-title">Kipróbálás</h3><p class="muted settings-text">A mintahelyek nem valódi látogatások. Bármikor külön eltávolíthatók.</p><div class="button-row"><button id="demo">Mintahelyek hozzáadása</button><button id="clear-demo">Mintahelyek törlése</button></div><h3 class="section-title">Telepítés</h3><p class="muted settings-text">Androidon a Chrome menüjében keresd az Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz lehetőséget. A térképhez internetkapcsolat kell.</p></section>
-<footer>FamilyQuest V0.7.1 · Helyi mentés · A térkép külső szolgáltatót használ.</footer></main>
+<section id="sync-panel" class="hidden" aria-labelledby="sync-title">
+  <div class="sync-title">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H6a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 9 4.5 4.5 0 1 1 18 18h-1M8.5 14.5 12 11l3.5 3.5M12 11v10"/></svg>
+    <div><h2 id="sync-title">Felhőmentés</h2><p id="sync-status" role="status"></p></div>
+  </div>
+  <div id="sync-start">
+    <p>A fiók naplóját a Supabase tárolja. A bekapcsolás után a helyek, jegyzetek és fotók a saját FamilyQuest-fiókodba kerülnek, és elérhetők lesznek a többi csatlakoztatott eszközön.</p>
+    <label id="sync-copy-label"><input type="checkbox" id="sync-copy"><span>A vendégként mentett helyeket és fotókat is átmásolom <strong id="sync-count"></strong></span></label>
+    <button class="primary" id="sync-enable">Szinkronizálás bekapcsolása</button>
+  </div>
+  <div id="sync-running" class="hidden">
+    <p>A mentés automatikus. Offline is szerkeszthetsz. Kapcsolódáskor az alkalmazás elküldi a függő változásokat. A mintahelyek ezen az eszközön maradnak. Kijelentkezés után a fiókos napló helyi másolata a böngésző tárhelyén marad.</p>
+    <p id="sync-time"></p>
+    <div class="button-row"><button id="sync-now" class="primary">Szinkronizálás most</button><button id="sync-stop">Vissza a helyi naplóhoz</button></div>
+  </div>
+</section>
+<h2>Adatok és beállítások</h2><p class="muted settings-text">A JSON-mentés a megnyitott napló helyeit és fotóit tartalmazza. Őrizd biztonságos helyen. A személyes adataid nem kerülnek a GitHubra.</p><div class="button-row"><button id="export">↓ Biztonsági mentés</button><button id="import">↑ Visszaállítás</button><input id="import-file" type="file" accept=".json,application/json" hidden></div><h3 class="section-title">Kipróbálás</h3><p class="muted settings-text">A mintahelyek nem valódi látogatások. Bármikor külön eltávolíthatók.</p><div class="button-row"><button id="demo">Mintahelyek hozzáadása</button><button id="clear-demo">Mintahelyek törlése</button></div><h3 class="section-title">Telepítés</h3><p class="muted settings-text">Androidon a Chrome menüjében keresd az Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz lehetőséget. A térképhez internetkapcsolat kell.</p></section>
+<footer>FamilyQuest V0.8 · <span id="save-status">Helyi mentés</span> · A térkép külső szolgáltatót használ.</footer></main>
 <template id="nav-icons">
   <svg data-page="home" viewBox="0 0 24 24">
     <path fill="#f3a955" d="M16 4h3v7h-3z"/>
@@ -209,13 +226,14 @@
   <div id="account-profile" class="hidden">
     <p class="muted">Bejelentkezve</p>
     <strong id="account-address"></strong>
+    <button id="account-sync" class="subtle">Felhőmentés beállítása →</button>
     <div class="button-row">
       <button id="account-change" type="button">Új jelszó beállítása</button>
       <button id="account-logout" type="button">Kijelentkezés</button>
     </div>
   </div>
   <p id="account-message" role="status" aria-live="polite">A bejelentkezés jelenleg nem érhető el.</p>
-  <p class="muted account-note">A bejelentkezést a Supabase kezeli. A helyek és fotók ebben a böngészőben maradnak. Kijelentkezés után is láthatók az eszközön. A térképet fiók nélkül is használhatod.</p>
+  <p class="muted account-note">A bejelentkezést a Supabase kezeli. A felhőmentést eszközönként kapcsolhatod be. A vendégnapló helyben marad, és kijelentkezés után is látható. A térképet fiók nélkül is használhatod.</p>
 </dialog>
 <dialog id="editor"><div class="dialog-header"><h2 id="editor-title">Új hely hozzáadása</h2><button type="button" class="icon-button" data-close="editor" aria-label="Bezárás">✕</button></div><form id="place-form"><label>Hely neve *<input name="name" required maxlength="120" placeholder="Pl. Nyíregyházi Állatpark"></label><label>Település<input name="city" maxlength="100" placeholder="Pl. Nyíregyháza"></label><div class="two"><label>Kategória<select name="category" id="category"></select></label><label>Állapot<select name="status"><option value="visited">Meglátogattuk</option><option value="planned">Bakancslista</option></select></label></div><div class="two"><label>Dátum<input type="date" name="date"></label><label>Értékelés<select name="rating"><option value="0">Nincs</option><option value="1">★ 1</option><option value="2">★★ 2</option><option value="3">★★★ 3</option><option value="4">★★★★ 4</option><option value="5">★★★★★ 5</option></select></label></div><div class="two"><label>Szélesség *<input name="lat" type="number" step="any" min="-90" max="90" required></label><label>Hosszúság *<input name="lng" type="number" step="any" min="-180" max="180" required></label></div><div class="button-row"><button type="button" id="editor-pick">📍 Kijelölés térképen</button><button type="button" id="editor-gps">◎ GPS</button></div><label>Megjegyzés<textarea name="notes" maxlength="2000" placeholder="Milyen volt a közös kaland?"></textarea></label><label>Fotó (opcionális, helyben tárolva)<input id="photo-input" type="file" accept="image/*"></label><div id="photo-preview" class="photo-preview hidden"><img id="preview-img" alt="Kiválasztott fotó"><button type="button" id="remove-photo">Fotó eltávolítása</button></div><label class="check"><input type="checkbox" name="favorite"> Kedvenc hely</label><div id="form-error" role="alert" class="error"></div><div class="dialog-actions"><button type="button" data-close="editor">Mégse</button><button type="submit" class="primary" id="save">Mentés</button></div></form></dialog>
 <dialog id="detail"><div class="dialog-header"><h2 id="detail-title"></h2><button class="icon-button" data-close="detail" aria-label="Bezárás">✕</button></div><div id="detail-content"></div><div class="dialog-actions"><button id="delete" class="danger">Törlés</button><button id="show-map">Térképen</button><button id="edit" class="primary">Szerkesztés</button></div></dialog>

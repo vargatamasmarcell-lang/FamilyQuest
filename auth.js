@@ -40,6 +40,13 @@
         autoRefreshToken: true
     });
 
+    cloudJournal = startJournalSync(client, projectRef, publishableKey);
+    $('account-sync').onclick = () => {
+        dialog.close();
+        setView('settings');
+        $('sync-panel').scrollIntoView({block:'center'});
+    };
+
     function status(text, error = false) {
         message.textContent = text;
         message.classList.toggle('error', error);
@@ -147,6 +154,7 @@
     client.onAuthStateChange((event, session) => {
         const previous = user?.id;
         user = session?.user;
+        if (previous !== user?.id) cloudJournal.switchUser(user?.id);
         const label = user ? 'Saját fiók' : 'Bejelentkezés';
         opener.title = settings.textContent = label;
         opener.setAttribute('aria-label', label);

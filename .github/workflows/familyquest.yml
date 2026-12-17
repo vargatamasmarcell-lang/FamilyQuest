@@ -33,6 +33,7 @@ jobs:
           node --check counties.js
           node --check discovery.js
           node --check auth.js
+          node --check sync.js
           node --check supabase-config.js
           node --check vendor/supabase-auth.min.js
           node --check sw.js
@@ -62,7 +63,7 @@ jobs:
       - name: Publikus fájlok összegyűjtése
         run: |
           mkdir _site
-          cp -r index.html app.js counties.js counties.css geo map-ui.js basemap.js map.css discovery.js auth.js supabase-config.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
+          cp -r index.html app.js counties.js counties.css geo map-ui.js basemap.js map.css discovery.js auth.js sync.js supabase-config.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:

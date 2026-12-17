@@ -2,3 +2,5 @@
 /_site/
 *.osm.pbf
 __pycache__/
+
+/node_modules/
