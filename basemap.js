@@ -103,5 +103,6 @@
             applyStyle();
         };
     }
-    applyStyle();
+    // A Leaflet illesztője csak sikeres térképindítás után futhat.
+    import('./vendor/leaflet-maplibre-gl.js').then(applyStyle, useRaster);
 })();

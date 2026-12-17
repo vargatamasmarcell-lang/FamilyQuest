@@ -24,6 +24,7 @@ const mapPaths = {
     plus: 'M5 12h14M12 5v14', minus: 'M5 12h14', close: 'M6 6l12 12M18 6 6 18',
     gps: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0ZM12 1v3m0 16v3M1 12h3m16 0h3M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
     fit: 'm2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15',
+    external: 'M6 18 18 6M7 6h11v11',
     check: 'm4 12 5 5L20 6'
 };
 
