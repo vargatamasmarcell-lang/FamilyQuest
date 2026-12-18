@@ -45,56 +45,149 @@
         return [...items.values()];
     }
 
-    function makePopup(p) {
-        const popup = el('div');
+    // Ugyanaz az adatlap kerül a térkép mellé vagy keskeny képernyőn az alsó panelre.
+    const panel = $('map-place');
+    const sheet = $('place-sheet');
+    const dashboard = $('dashboard');
+    const frame = $('map-frame');
+    const wide = matchMedia('(min-width:1050px)');
+    const sideSheet = matchMedia('(min-width:880px), (min-width:640px) and (max-height:500px)');
+    let activePoint, highlight;
 
-        popup.append(
-            categoryLabel(p.category, p.name, 'strong'),
-            el('p', '', 'Még nem mentett hely')
-        );
-
-        if (p.city) popup.append(el('p', '', p.city));
-
-        const link = el('a', '', 'OpenStreetMap adatlap');
-        link.href = p.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-
-
-        for (const [status, label] of [
-            ['planned', '🚩 Bakancslistára'],
-            ['visited', '✓ Meglátogattuk']
-        ]) {
-            const button = el('button', 'discovery-save', label);
-
-            button.onclick = () => {
-                map.closePopup();
-
-                const saved = places.find(x => x.id === p.id);
-                if (saved) {
-                    openDetail(saved.id);
-                    return;
-                }
-
-                resetPick();
-
-                openEditor({
-                    ...p,
-                    status,
-                    date: status === 'visited' ? today() : '',
-                    notes: ''
-                });
-
-                editing = p.id;
-            };
-
-            popup.append(button);
-        }
-
-        if (p.hours) popup.append(el('p', '', 'Nyitvatartás (OSM): ' + p.hours));
-        popup.append(link, directionsFor(p), destinationTools(p));
-        return popup;
+    function closePlace() {
+        if (!activePoint) return;
+        activePoint = null;
+        highlight?.remove();
+        highlight = null;
+        dashboard.classList.remove('has-place');
+        if (sheet.open) sheet.close();
+        panel.remove();
+        panel.replaceChildren();
+        map.invalidateSize({animate:false});
     }
+
+    function positionPlace() {
+        if (!activePoint) return;
+        const dock = wide.matches && !frame.classList.contains('expanded');
+        dashboard.classList.toggle('has-place',dock);
+        if (dock) {
+            if (sheet.open) sheet.close();
+            dashboard.append(panel);
+        } else {
+            sheet.append(panel);
+            if (!sheet.open) sheet.showModal();
+            sheet.scrollTop = 0;
+        }
+        map.invalidateSize({animate:false});
+        const side = !dock && sideSheet.matches;
+        if (!frame.classList.contains('expanded')) {
+            if (dock || side) frame.scrollIntoView({block:'center',behavior:'instant'});
+            else frame.scrollIntoView({block:'start',behavior:'instant'});
+        }
+        const rect = frame.getBoundingClientRect();
+        const bounds = sheet.getBoundingClientRect();
+        const right = side ? Math.max(0,rect.right - bounds.left) : 0;
+        const bottom = !dock && !side ? Math.max(0,rect.bottom - bounds.top) : 0;
+        const point = map.latLngToContainerPoint(activePoint);
+        // A kijelölt jelölő maradjon a vezérlők alatt, az adatlap fölött.
+        const width = rect.width - right, height = rect.height - bottom;
+        const target = L.point(width / 2, Math.min(height - 16,height / 2 + 38));
+        if (point.x < 52 || point.x > width - 52 || point.y < 103 || point.y > height - 46) {
+            map.panBy(point.subtract(target),{animate:false});
+        }
+        $('place-close').focus({preventScroll:true});
+    }
+
+    function displayPlace(point, header, ...body) {
+        activePoint = point;
+        const close = el('button','icon-button');
+        close.id = 'place-close';
+        close.setAttribute('aria-label','Helyadatlap bezárása');
+        close.append(mapIcon('close'));
+        close.onclick = () => {
+            closePlace();
+            $('map').focus({preventScroll:true});
+        };
+        header.append(close);
+        panel.replaceChildren(header,...body);
+        positionPlace();
+    }
+
+    function showPlace(p) {
+        highlight?.remove();
+        const header = el('div','place-heading');
+        const label = el('div','place-label');
+        const name = el('h2','',p.name);
+        name.id = 'map-place-name';
+        const subtitle = el('div','place-town');
+        const category = C[p.category][1];
+        subtitle.append(mapIcon('pin'), [p.city, p.name === category ? '' : category].filter(Boolean).join(' · ')
+            || [p.lat.toFixed(5),p.lng.toFixed(5)].join(', '));
+        label.append(name,subtitle);
+        header.append(categoryIcon(p.category,'place-badge'),label);
+
+        const status = el('div','place-state',p.url ? 'Még nem mentett hely' :
+            p.status === 'planned' ? 'Bakancslistán' : 'Meglátogattuk');
+        if (!p.url) {
+            status.prepend(mapIcon(p.status === 'planned' ? 'flag' : 'check'));
+            if (p.date) status.append(' · ' + p.date);
+            if (p.rating) status.append(' · ★ ' + p.rating + '/5');
+        }
+        const actions = el('div','place-actions');
+        const content = [status,actions];
+        if (p.url) {
+            for (const [value,icon,text] of [
+                ['planned','flag','Bakancslistára'], ['visited','check','Meglátogattuk']
+            ]) {
+                const b = el('button','discovery-save');
+                b.append(mapIcon(icon),text);
+                b.onclick = () => {
+                    closePlace();
+                    if (places.some(x => x.id === p.id)) return openDetail(p.id);
+                    resetPick();
+                    openEditor({...p, status:value, date:value === 'visited' ? today() : '', notes:''});
+                    editing = p.id;
+                };
+                actions.append(b);
+            }
+        } else {
+            const details = el('button','primary','Részletek');
+            details.onclick = () => openDetail(p.id);
+            actions.append(details);
+        }
+        if (p.hours) {
+            const hours = el('div','place-hours');
+            hours.append(el('strong','','Nyitvatartás (OSM)'),el('div','',p.hours));
+            content.push(hours);
+        }
+        content.push(el('h3','','Útvonaltervezés'),directionsFor(p),destinationTools(p));
+        if (p.url) {
+            const link = el('a','place-source','OpenStreetMap adatlap');
+            link.href = p.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.append(mapIcon('external'));
+            content.push(link);
+        }
+        highlight = pointMarker(p,true).addTo(map);
+        displayPlace(p,header,...content);
+    }
+
+    sheet.addEventListener('cancel', e => { e.preventDefault(); closePlace(); });
+    sheet.addEventListener('click', e => {
+        if (e.target !== sheet) return;
+        const r = sheet.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+            closePlace();
+    });
+    document.addEventListener('keydown', e => {
+        if (activePoint && e.key === 'Escape' && !document.querySelector('dialog[open]') && $('map-styles').hidden) {
+            closePlace();
+            $('map').focus({preventScroll:true});
+        }
+    });
+    wide.addEventListener('change', positionPlace);
+    sideSheet.addEventListener('change', positionPlace);
 
     // A párhuzamos keresés és statisztika ugyanarra a letöltésre várhat.
     function getCategory(key) {
@@ -185,31 +278,17 @@
         });
     }
 
-    function popupAt(p) {
-        let content;
-        if (p.url) {
-            content = makePopup(p);
-        } else {
-            content = el('div');
-            content.append(categoryLabel(p.category,p.name,'strong'), el('div', '', p.city || C[p.category][1]));
-            const details = el('button', '', 'Részletek');
-            details.onclick = () => openDetail(p.id);
-            content.append(details);
-        }
-        L.popup({maxWidth: 210, maxHeight: 208, offset: [0,-12], autoPanPaddingTopLeft:[10,64], autoPanPaddingBottomRight:[10,24]})
-            .setLatLng(p).setContent(content).openOn(map);
-    }
-
-    function pointMarker(p) {
+    function pointMarker(p, active = false) {
         const [,,color] = C[p.category];
         const pin = el('div', 'pin' + (p.status === 'planned' ? ' planned' : ''));
         pin.style.setProperty('--pin',color);
         pin.append(mapIcon(p.category));
         const icon = L.divIcon({
-            className: 'custom-pin' + (p.url ? ' unsaved' : ''),
+            className: 'custom-pin' + (p.url ? ' unsaved' : '') + (active ? ' selected-pin' : ''),
             html: pin, iconSize:[34,34], iconAnchor:[17,34]
         });
-        return L.marker(p, {icon, title:p.name}).on('click', () => popupAt(p));
+        if (active) return L.marker(p,{icon, interactive:false, keyboard:false, zIndexOffset:2000});
+        return L.marker(p, {icon, title:p.name}).on('click', () => showPlace(p));
     }
 
     function clusterMarker(feature) {
@@ -220,6 +299,7 @@
             className:'cluster', html:el('span','',String(count)), iconSize:[size,size]
         });
         return L.marker([lat,lng], {icon, title:count + ' hely'}).on('click', () => {
+            closePlace();
             const zoom = index.getClusterExpansionZoom(id);
             if (zoom <= map.getMaxZoom() && zoom > map.getZoom()) {
                 map.setView([lat,lng], zoom);
@@ -230,10 +310,14 @@
             for (const f of index.getLeaves(id, Infinity)) {
                 const place = f.properties;
                 const item = categoryLabel(place.category, place.name, 'button');
-                item.onclick = () => popupAt(place);
+                item.onclick = () => showPlace(place);
                 list.append(item);
             }
-            L.popup({maxHeight:190,maxWidth:210,autoPanPaddingTopLeft:[10,64],autoPanPaddingBottomRight:[10,24]}).setLatLng([lat,lng]).setContent(list).openOn(map);
+            const header = el('div','place-heading');
+            const title = el('h2','',count + ' hely ezen a ponton');
+            title.id = 'map-place-name';
+            header.append(mapIcon('layers'),title);
+            displayPlace({lat,lng},header,list);
         });
     }
 
@@ -278,8 +362,7 @@
         hideMenu();
         input.blur();
         map.setView([p.lat,p.lng], Math.max(map.getZoom(),16), {animate:false});
-        popupAt(p);
-        $('map').scrollIntoView({block:'center'});
+        showPlace(p);
     }
 
     function suggest() {
@@ -350,7 +433,7 @@
         visible = [];
         index = null;
         markers?.clearLayers();
-        map?.closePopup();
+        closePlace();
         const stats = view === 'stats';
         if (!stats && (!onMap() || !map)) return;
         const discover = scope.value !== 'saved' && !favoriteOnly && !picking;
@@ -382,9 +465,11 @@
     setupAdventure({keys, getCategory, linkedPlaces, choose});
     if (map) {
         document.querySelector('.discovery').hidden = false;
+        map.on('click dismissplace',closePlace);
         scope.onchange = drawDiscovery;
         $('retry').onclick = drawDiscovery;
         $('fit').onclick = () => {
+            closePlace();
             if (visible.length) map.fitBounds(visible.map(p => [p.lat, p.lng]),
                 {padding:[30,30],maxZoom:16});
             else map.setView([47.16,19.5],7);

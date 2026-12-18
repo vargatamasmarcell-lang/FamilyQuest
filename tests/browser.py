@@ -113,6 +113,21 @@ def check(browser, url, width, height):
     count_is(0)
     category('all').click()
     count_is(1)
+    # A mentett jelölő és teljes képernyőn az adatlap is megnyitható.
+    page.click('#fit')
+    page.wait_for_function('!map._animatingZoom')
+    page.click('#expand-map')
+    page.wait_for_function('map.getSize().x === innerWidth')
+    page.locator('#map .custom-pin').click()
+    expect(page.locator('#place-sheet')).to_be_visible()
+    expect(page.locator('#map-place-name')).to_have_text('Régi emlék')
+    page.click('#map-place .primary')
+    expect(page.locator('#detail-title')).to_contain_text('Régi emlék')
+    page.click('[data-close=detail]')
+    page.click('#place-close')
+    expect(page.locator('.selected-pin')).to_have_count(0)
+    page.click('#expand-map')
+    page.wait_for_function('map.getSize().x < innerWidth')
     search.fill('pecs regi')
     expect(page.locator('.suggestion')).to_contain_text('Régi emlék')
     assert not any('/data/' in req for req in requests)
@@ -183,7 +198,20 @@ def check(browser, url, width, height):
     else:
         search.press('ArrowDown')
         search.press('Enter')
-    expect(page.locator('.leaflet-popup-content')).to_contain_text('Földalatti Vasúti Múzeum')
+    panel = page.locator('#map-place')
+    expect(panel).to_contain_text('Földalatti Vasúti Múzeum')
+    expect(panel.locator('.route-links a')).to_have_count(2)
+    expect(panel.locator('.plan-add')).to_be_visible()
+    expect(panel.locator('.weather-open')).to_be_visible()
+    expect(panel.locator('.discovery-save')).to_have_count(2)
+    assert panel.evaluate('p => p.scrollWidth <= p.clientWidth')
+    card = panel.bounding_box()
+    pin = page.locator('.selected-pin').bounding_box()
+    if mobile:
+        assert card['width'] >= width - 4 and pin['y'] + pin['height'] < card['y']
+    else:
+        expect(page.locator('#list-panel')).to_be_hidden()
+        assert card['width'] >= 370 and pin['x'] + pin['width'] < card['x']
     assert page.evaluate('map.getZoom()') >= 16
     page.locator('.discovery-save').first.click()
     expect(page.locator('[name=status]')).to_have_value('planned')

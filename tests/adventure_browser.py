@@ -138,7 +138,8 @@ def check_adventure(browser, url, width, height, mock_map, key):
         assert parse_qs(dest.query)[param] == ['47.07,19']
         assert 'origin' not in parse_qs(dest.query)
     page.locator('.trip-title').last.click()
-    expect(page.locator('.leaflet-popup-content .route-links a')).to_have_count(2)
+    expect(page.locator('#map-place .route-links a')).to_have_count(2)
+    page.click('#place-close')
     assert page.evaluate('map.getZoom()') >= 16
     page.click('#adventure-open')
     # A felugró adatlap eltolhatja a térkép közepét. Pontos indulás a 3-as csomópontról.
