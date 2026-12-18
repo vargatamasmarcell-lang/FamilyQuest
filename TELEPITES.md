@@ -1,10 +1,16 @@
-# FamilyQuest V0.9.1
+# FamilyQuest V0.9.3
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt és a közúti távolságokhoz használt `data/roads.bin` fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+
+## Időjárás a célpontnál
+
+A Kalandkereső találatain, a mentett helyek adatlapján és a térképes helyszíneken az **Időjárás** gombbal kérhető le az aktuális hőmérséklet, szél és a hétnapos előrejelzés. A csapadék százalékos értéke az adott napon várható legnagyobb óránkénti valószínűség. Az időpontok magyar idő szerint jelennek meg.
+
+Csak gombnyomásra indul kérés a [nyílt Open-Meteo szolgáltatáshoz](https://open-meteo.com/en/terms) a célpont két tizedesre kerekített koordinátáival. Nem küldjük az indulási pontot, a hely nevét, a fotókat vagy a jegyzeteket. A válasz 15 percig a memóriában marad. Az előrejelzés [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) licencű. A kulcs nélküli hozzáférés nem kereskedelmi használatra ingyenes.
 
 ## Kalandkereső
 
@@ -119,6 +125,7 @@ Az adatbázishoz az `osmium-tool` és a Python `osmium`, `shapely` csomagjai sz�
 python3 -m pip install osmium 'shapely>=2' playwright
 node --check app.js
 node --check adventure.js
+node --check weather.js
 node --check routing.js
 node --check map-ui.js
 node --check basemap.js

@@ -12,6 +12,7 @@ from sync_browser import check_sync
 from map_browser import check_styles
 from county_browser import check_counties
 from adventure_browser import check_adventure
+from weather_browser import check_weather
 
 KEY = 'familyquest.places.v1'
 TILE = Path('icons/icon-192.png').read_bytes()
@@ -271,6 +272,7 @@ if __name__ == '__main__':
             check_styles(browser, url, *size, mock_tiles)
             check_counties(browser, url, *size, mock_map, KEY)
             check_adventure(browser, url, *size, mock_map, KEY)
+            check_weather(browser, url, *size, mock_map, KEY)
             check(browser, url, *size)
             check_auth(browser, url, *size, mock_map, KEY)
         check_sync(browser, url, mock_map, KEY)
