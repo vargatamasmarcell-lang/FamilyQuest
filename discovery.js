@@ -92,7 +92,7 @@
         }
 
         if (p.hours) popup.append(el('p', '', 'Nyitvatartás (OSM): ' + p.hours));
-        popup.append(link, directionsFor(p));
+        popup.append(link, directionsFor(p), destinationTools(p));
         return popup;
     }
 

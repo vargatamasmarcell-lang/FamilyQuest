@@ -29,6 +29,7 @@ jobs:
         run: |
           node --check app.js
           node --check adventure.js
+          node --check weather.js
           node --check routing.js
           node --check map-ui.js
           node --check basemap.js
@@ -66,7 +67,7 @@ jobs:
       - name: Publikus fájlok összegyűjtése
         run: |
           mkdir _site
-          cp -r index.html app.js adventure.js routing.js adventure.css counties.js counties.css geo map-ui.js basemap.js map.css discovery.js auth.js sync.js supabase-config.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
+          cp -r index.html app.js adventure.js routing.js adventure.css weather.js weather.css counties.js counties.css geo map-ui.js basemap.js map.css discovery.js auth.js sync.js supabase-config.js vendor style.css sw.js manifest.webmanifest icons data LICENSE .nojekyll _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:

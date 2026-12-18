@@ -186,7 +186,7 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
             };
         }
         actions.append(control, directionsFor(p));
-        box.append(title, actions);
+        box.append(title, actions, destinationTools(p));
         return box;
     }
 
