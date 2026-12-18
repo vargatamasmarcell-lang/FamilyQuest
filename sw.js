@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='familyquest-shell-v9-3';
+const CACHE='familyquest-shell-v9-4';
 const SHELL=[
-    './','./index.html','./style.css','./app.js','./adventure.js','./routing.js','./adventure.css','./weather.js','./weather.css','./map-ui.js','./basemap.js','./map.css','./counties.js','./counties.css','./geo/mini.svg',
+    './','./index.html','./style.css','./app.js','./adventure.js','./routing.js','./adventure.css','./weather.js','./weather.css','./planner.js','./planner.css','./map-ui.js','./basemap.js','./map.css','./counties.js','./counties.css','./geo/mini.svg',
     './vendor/leaflet.js','./vendor/leaflet.css','./vendor/maplibre-gl.js',
     './vendor/maplibre-gl.css','./vendor/leaflet-maplibre-gl.js',
     './auth.js','./sync.js','./supabase-config.js','./vendor/supabase-auth.min.js','./discovery.js','./vendor/supercluster.min.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png'];

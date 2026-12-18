@@ -122,6 +122,6 @@ const weather = (() => {
 
 function destinationTools(p) {
     const tools = el('div','destination-tools');
-    tools.append(weather.button(p));
+    tools.append(weather.button(p), planner.button(p));
     return tools;
 }

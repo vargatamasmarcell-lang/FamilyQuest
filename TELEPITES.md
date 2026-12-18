@@ -1,10 +1,18 @@
-# FamilyQuest V0.9.3
+# FamilyQuest V0.9.4
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt és a közúti távolságokhoz használt `data/roads.bin` fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+
+## Egynapos kirándulás
+
+Az **Egynapos kirándulás** a Főoldalról, a Térképről és a Bakancslistáról nyitható meg. A Kalandkeresőben a **Napi terv megnyitása** gomb vezet hozzá. Dátumot választhatsz, helyszíneket kereshetsz név és település szerint, vagy válogathatsz a bakancslistáról. A **Napi tervhez** gomb a találatoknál, a mentett helyeknél és a térképes adatlapokon közvetlenül hozzáadja a helyet.
+
+Az első megálló az indulási pont. A sorrend a nyilakkal állítható, az időpont megadása opcionális. A terv az egyes útszakaszok becsült autós távolságát és az össztávot mutatja, igény szerint az első megállóhoz való visszaúttal együtt. Ismeretlen szakasz esetén az össztáv helyett figyelmeztetés jelenik meg. A Google Maps útvonal csak az adott hivatkozás megnyitásakor adja át a megállók koordinátáit. A mobilos korlát miatt legfeljebb három köztes pont jut egy hivatkozásba.
+
+Egy szerkeszthető napi terv tárolódik a böngészőben, a `familyquest.dayplan.v1` kulcson, az élményektől és a bakancslistától függetlenül. A terv a hozzáadáskori helyadatokat őrzi meg fotó és naplóbejegyzés nélkül. A terv nem része az élmények JSON-mentésének vagy a felhőszinkronnak. Törlése nem módosítja az élményeket.
 
 ## Időjárás a célpontnál
 
@@ -126,6 +134,7 @@ python3 -m pip install osmium 'shapely>=2' playwright
 node --check app.js
 node --check adventure.js
 node --check weather.js
+node --check planner.js
 node --check routing.js
 node --check map-ui.js
 node --check basemap.js

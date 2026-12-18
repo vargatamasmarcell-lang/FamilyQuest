@@ -99,8 +99,9 @@ function decode(bytes) {
     }
 
     // Egyetlen Dijkstra-keresés elég az összes célhoz és távolságszűrőhöz.
-    function shortest(start) {
-        const dist = new Int32Array(n).fill(LIMIT+1);
+    function shortest(start, limit, destination) {
+        const dist = new Int32Array(n).fill(limit+1);
+        let remaining = destination ? 2 : 0;
         const heap = [];
         function offer(node, cost) {
             if (cost >= dist[node]) return;
@@ -136,6 +137,8 @@ function decode(bytes) {
         while (heap.length) {
             const value = pop(), u = value % n, cost = (value-u)/n;
             if (cost !== dist[u]) continue;
+            // Egyetlen cél esetén elég az érkezési útszakasz két végpontjáig keresni.
+            if (destination && (u === a[destination.e] || u === b[destination.e]) && --remaining === 0) break;
             for (let k = head[u]; k !== -1;) {
                 const forward = a[k] === u;
                 offer(forward ? b[k] : a[k], cost+length[k]);
@@ -145,13 +148,17 @@ function decode(bytes) {
         return dist;
     }
 
-    return (origin, points) => {
+    return (origin, points, single = false) => {
         const start = snap(origin);
         if (!start) return null;
-        const dist = shortest(start);
+        // A 100 km-es keresési korlát a napi terv szakaszaira nem vonatkozik.
+        const limit = single ? 10000000 : LIMIT;
+        const target = single ? snap(points[0]) : null;
+        if (single && !target) return [-1];
+        const dist = shortest(start, limit, target);
         return points.map(p => {
-            if (Math.abs(p.lat-origin.lat) > 1 || Math.abs(p.lng-origin.lng) > 1.5) return -1;
-            const end = snap(p);
+            if (!single && (Math.abs(p.lat-origin.lat) > 1 || Math.abs(p.lng-origin.lng) > 1.5)) return -1;
+            const end = target || snap(p);
             if (!end) return -1;
             const {e,offset} = end;
             let cost = dist[a[e]] + offset;
@@ -159,7 +166,7 @@ function decode(bytes) {
                 cost = Math.min(cost, dist[b[e]] + length[e]-offset);
             if (e === start.e && (!(flags[e] & 1) || offset >= start.offset))
                 cost = Math.min(cost, Math.abs(offset-start.offset));
-            return cost <= LIMIT ? cost/10 : -1;
+            return cost <= limit ? cost/10 : -1;
         });
     };
 }
@@ -178,6 +185,18 @@ self.onmessage = async ({data}) => {
         network ??= loadRoads();
         const route = await network;
         if (latest !== data.id) return;
+        if (data.itinerary) {
+            const legs = [];
+            for (let i=1; i<data.itinerary.length; i++) {
+                if (latest !== data.id) return;
+                const end = data.itinerary[i];
+                legs.push(route(data.itinerary[i-1],[end],true)?.[0] ?? -1);
+                // Átrendezés közben a korábbi kérés eldobható.
+                await new Promise(resolve => setTimeout(resolve,0));
+            }
+            self.postMessage({id:data.id, legs});
+            return;
+        }
         const meters = route(data.origin, data.points);
         self.postMessage({id:data.id, meters});
     } catch {
