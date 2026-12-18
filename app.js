@@ -150,6 +150,7 @@ const items=filtered();$('list-title').textContent=view==='wishlist'?'Tervezett 
 $('bars').replaceChildren();for(const [key,c] of Object.entries(C)){const n=visited.filter(p=>p.category===key).length;if(!n)continue;const row=el('div','barrow'),track=el('div','track'),bar=el('div','bar');bar.style.width=(100*n/visited.length)+'%';bar.style.background=c[2];track.append(bar);row.append(categoryLabel(key,c[1]),track,el('span','',n));$('bars').append(row)}if(!visited.length)$('bars').append(el('p','muted','Az első látogatás után megjelennek a statisztikák.'));
 $('achievements').replaceChildren();for(const [label,unlocked] of [['🧭 Első kaland',visited.length>=1],['🐾 Állatbarát',visited.filter(p=>p.category==='zoo').length>=3],['🍴 Ínyenc',visited.filter(p=>p.category==='food').length>=5],['🏆 Felfedező',cities.size>=10]])$('achievements').append(el('span','achievement'+(unlocked?'':' locked'),label+(unlocked?' ✓':' 🔒')));
 show('progress',view==='stats');
+show('plan-open', ['home','map','wishlist'].includes(view) && !picking);
 show('adventure-open', (view === 'home' || view === 'map') && !picking);
 show('search-box',['home','map','experiences','wishlist'].includes(view));
 if (map && ['home','map'].includes(view)) requestAnimationFrame(() => map.invalidateSize());

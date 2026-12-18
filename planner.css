@@ -1,0 +1,82 @@
+#plan-open, #trip-plan {
+    display:flex; align-items:center; gap:9px; width:100%;
+    margin:0 0 14px; padding:10px 14px; background:var(--panel);
+    border-radius:14px; text-align:left; font-size:14px;
+}
+#plan-open .map-icon:first-child,#trip-plan .map-icon,.plan-add .map-icon {color:var(--accent)}
+#plan-open span {margin-left:auto; color:var(--accent); font-size:13px}
+#plan-open .map-icon:last-child {width:15px; transform:rotate(-90deg)}
+#trip-plan {font-size:13px; justify-content:center; background:var(--raised)}
+.plan-add.added {color:var(--accent)}
+#planner {overscroll-behavior:contain; padding-top:0}
+#planner .dialog-header {position:sticky; top:0; z-index:1; padding:16px 0; margin:0; background:var(--panel)}
+.plan-summary {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--green); border-radius:14px; padding:14px;
+}
+.plan-summary label {color:var(--text); min-width:0}
+.plan-summary input {max-width:175px; padding:8px; color:var(--text); font-size:16px}
+.plan-summary div {text-align:right}
+.plan-summary strong {color:var(--accent); display:block; font-size:18px}
+.plan-round {display:flex; align-items:center; gap:8px; min-height:46px; color:var(--text); cursor:pointer}
+.plan-round input {width:18px; height:18px; accent-color:var(--accent)}
+.plan-picker, .plan-controls, .plan-place, .plan-option {display:flex; align-items:center; gap:8px}
+.plan-picker input {font-size:16px}
+#plan-bucket {font-size:13px; padding-inline:10px}
+#plan-bucket[aria-pressed=true] {color:var(--accent); background:var(--green); border-color:var(--accent)}
+#plan-options {max-height:34dvh; overflow:auto; overscroll-behavior:contain}
+.plan-option {width:100%; text-align:left; margin:6px 0; padding:8px 10px}
+.plan-option>span:nth-child(2) {flex:1; overflow-wrap:anywhere}
+.plan-option small, .plan-place small {display:block}
+.plan-option>.map-icon {color:var(--accent)}
+#plan-warning:empty,#plan-data:empty {display:none}
+#plan-data {margin-top:8px}
+#plan-stops {display:grid; grid-template-columns:minmax(0,1fr); gap:8px}
+.plan-stop {border:1px solid var(--line); background:var(--raised); border-radius:16px; padding:14px}
+.plan-leg {padding-bottom:10px; font-size:13px; color:var(--accent); font-weight:650}
+#plan-stops>.plan-leg {text-align:center; padding-top:4px}
+.plan-index {
+    display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:50%;
+    color:var(--accent); background:var(--green); font-size:16px; font-weight:800;
+}
+.plan-place {overflow-wrap:anywhere; gap:10px}
+.plan-controls {margin:12px 0 8px; gap:6px}
+.plan-controls input {width:auto; min-width:0; padding:7px; height:42px; margin-right:auto; font-size:16px}
+.plan-move {width:42px; padding:0; flex:none}
+.plan-move:disabled {cursor:default; opacity:.3}
+.plan-stop .route-links {gap:6px}
+.plan-stop .route-links>* {flex:1; font-size:13px; white-space:nowrap; padding:6px; background:var(--panel); min-height:42px}
+.plan-stop .weather-open {display:flex; align-items:center; justify-content:center; gap:4px; font-weight:650}
+#plan-routes a {display:flex; align-items:center; justify-content:center; padding:12px; margin:10px 0; border-radius:12px; gap:8px}
+#plan-reset {color:var(--muted); text-decoration:underline}
+@media (max-width:440px) {
+    .plan-summary {padding:10px}
+    .plan-summary strong {font-size:15px}
+    .plan-summary input {font-size:14px; max-width:137px; padding:6px}
+    .plan-stop {padding:10px}
+    .plan-stop .route-links {gap:4px}
+    .plan-stop .route-links>* {font-size:12px; padding-inline:3px}
+    .plan-stop .route-links .map-icon {display:none}
+    .plan-stop .weather-open .sky-icon {font-size:19px}
+    .plan-picker {flex-wrap:wrap}
+    #plan-bucket {width:100%}
+    #plan-routes a {font-size:14px}
+    #plan-open {padding:10px; gap:6px}
+}
+@media (max-width:360px) {
+    #plan-open strong {font-size:13px}
+    #plan-open span {font-size:12px}
+    .plan-stop .weather-open .sky-icon {display:none}
+    .plan-controls {gap:4px}
+    .plan-controls input {font-size:14px; padding:3px}
+    .destination-tools button {padding:6px 4px; gap:3px}
+}
+#plan-storage,#plan-warning {margin:9px 0}
+#plan-warning {color:var(--accent)}
+@media (max-width:360px) {
+    .plan-summary {gap:6px; padding:9px}
+    .plan-summary strong {font-size:14px}
+    .plan-controls {display:grid; grid-template-columns:minmax(0,1fr) repeat(3,38px)}
+    .plan-controls input {min-width:0; width:100%; font-size:12px; padding:2px}
+    .plan-move {width:38px}
+}

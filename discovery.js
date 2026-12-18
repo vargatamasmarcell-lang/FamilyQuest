@@ -378,6 +378,7 @@
         updateMap();
     };
 
+    planner.setup({keys, getCategory, linkedPlaces});
     setupAdventure({keys, getCategory, linkedPlaces, choose});
     if (map) {
         document.querySelector('.discovery').hidden = false;
