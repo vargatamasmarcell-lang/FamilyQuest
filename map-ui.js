@@ -106,6 +106,7 @@ function setupMapControls(map) {
         button.title = button.getAttribute('aria-label');
     }
     function fillScreen(active) {
+        if (active !== frame.classList.contains('expanded')) map.fire('dismissplace');
         frame.classList.toggle('expanded',active);
         document.body.classList.toggle('map-expanded',active);
         expand.setAttribute('aria-pressed',String(active));

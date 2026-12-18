@@ -1,10 +1,14 @@
-# FamilyQuest V0.9.4
+# FamilyQuest V0.9.4.1
 
 ## Közzététel GitHub Pagesen
 
 A tároló **Settings → Pages → Build and deployment → Source** beállítása legyen **GitHub Actions**. A `.github/workflows/familyquest.yml` a `main` módosításakor, hétfőnként 03:00 UTC-kor és kézi indításkor fut. A pull request is lefuttatja az ellenőrzéseket, de csak a `main` ágról lehet publikálni.
 
 A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a hét JSON-fájlt és a közúti távolságokhoz használt `data/roads.bin` fájlt. Ellenőrzi a JavaScriptet, az ikonokat, az adatokat és az asztali és mobilos működést. A Pages csomagba csak az alkalmazás fájljai, az adatok és a licencek kerülnek. A generált `data/` könyvtár nem része a Git-tárolónak. Az élő oldal címe https://vargatamasmarcell-lang.github.io/FamilyQuest/
+
+## Helyadatlap a térképen
+
+A jelölőre vagy keresési találatra kattintva széles képernyőn a térkép mellett jelennek meg az adatok. A bezárógomb, az Escape vagy a térkép üres részére kattintás visszahozza a korábbi nézetet. Kisebb képernyőn az adatlap alulról nyílik meg, teljes képernyőn a rendelkezésre álló helyhez igazodik. A mentett helyek részletes adatlapja a **Részletek** gombbal érhető el. Az útvonaltervezés, az időjárás és a napi terv a jelölőről közvetlenül elérhető.
 
 ## Egynapos kirándulás
 

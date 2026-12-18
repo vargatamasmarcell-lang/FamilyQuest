@@ -193,7 +193,7 @@
         if (picking || !map) return;
         active = on;
         if (on && !overlay) overlay = makeOverlay();
-        map.closePopup();
+        map.fire('dismissplace');
         syncLayer();
     }
 
