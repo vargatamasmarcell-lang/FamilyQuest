@@ -61,6 +61,29 @@ const weather = (() => {
             el('div','muted','Frissítve ' + current.time.replace('T',' ') + ' · magyar idő szerint'));
     }
 
+    async function forecast(place,signal) {
+        const params = new URLSearchParams({
+            latitude:place.lat.toFixed(2), longitude:place.lng.toFixed(2),
+            current:'temperature_2m,weather_code,is_day,wind_speed_10m',
+            daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+            timezone:'Europe/Budapest', forecast_days:7
+        });
+        const key = params.toString();
+        const cached = cache.get(key);
+        if (cached && Date.now() - cached.at < 900000) return cached.data;
+        const response = await fetch('https://api.open-meteo.com/v1/forecast?' + key, {
+            signal, credentials:'omit', referrerPolicy:'no-referrer'
+        });
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (!Number.isFinite(data.current?.temperature_2m) || typeof data.current.time!=='string' ||
+            !['time','weather_code','temperature_2m_min','temperature_2m_max','precipitation_probability_max']
+                .every(k=>Array.isArray(data.daily?.[k]) && data.daily[k].length)) throw Error();
+        if (cache.size >= 50) cache.delete(cache.keys().next().value);
+        cache.set(key,{data, at:Date.now()});
+        return data;
+    }
+
     async function open(place) {
         active?.abort();
         const controller = new AbortController();
@@ -70,28 +93,10 @@ const weather = (() => {
         body.replaceChildren(el('p','muted','Előrejelzés betöltése…'));
         if (!dialog.open) dialog.showModal();
         dialog.scrollTop = 0;
-        const params = new URLSearchParams({
-            latitude:place.lat.toFixed(2), longitude:place.lng.toFixed(2),
-            current:'temperature_2m,weather_code,is_day,wind_speed_10m',
-            daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-            timezone:'Europe/Budapest', forecast_days:7
-        });
-        const key = params.toString();
-        const cached = cache.get(key);
         const timeout = setTimeout(() => controller.abort(), 10000);
         try {
-            if (cached && Date.now() - cached.at < 900000) return render(cached.data);
-            const response = await fetch('https://api.open-meteo.com/v1/forecast?' + key, {
-                signal:controller.signal, credentials:'omit', referrerPolicy:'no-referrer'
-            });
-            if (!response.ok) throw Error();
-            const data = await response.json();
-            if (active !== controller || !dialog.open) return;
-            if (!Number.isFinite(data.current?.temperature_2m) || !Array.isArray(data.daily?.time)
-                || !data.daily.time.length) throw Error();
-            render(data);
-            if (cache.size >= 50) cache.delete(cache.keys().next().value);
-            cache.set(key,{data, at:Date.now()});
+            const data = await forecast(place,controller.signal);
+            if (active === controller && dialog.open) render(data);
         } catch {
             if (active !== controller || !dialog.open) return;
             const retry = el('button','', 'Újrapróbálás');
@@ -117,7 +122,7 @@ const weather = (() => {
         control.onclick = () => open(place);
         return control;
     }
-    return {button};
+    return {button,forecast};
 })();
 
 function destinationTools(p) {

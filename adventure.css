@@ -102,3 +102,26 @@ span.trip-save {background:none}
     .trip-distance {flex-direction:column; gap:2px; align-items:flex-end; font-size:13px}
     .trip-heading strong {font-size:15px}
 }
+
+#trip-categories {border:1px solid var(--line); background:var(--raised); border-radius:12px; margin-top:12px}
+#trip-summary {cursor:pointer; padding:12px; font-size:15px; font-weight:650}
+#trip-category {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:0 8px 8px}
+#trip-category button {display:flex; align-items:center; gap:7px; padding:6px 9px; font-size:14px; text-align:left; min-height:44px}
+#trip-category button[aria-pressed=true] {border-color:var(--accent); background:var(--green); color:var(--accent)}
+.trip-filters {display:flex; flex-wrap:wrap; gap:0 12px}
+#trip-setting {width:auto; flex:1; font-size:15px}
+.trip-filters label {font-size:14px; gap:5px; margin:0}
+.trip-filters input[type=checkbox] {width:18px; height:18px; accent-color:var(--accent); margin:0}
+#trip-hours-note {display:none; line-height:1.45; margin:4px 0 8px}
+.trip-filters:has(#trip-open:checked) + #trip-hours-note {display:block}
+#trip-weather {display:flex; width:100%; align-items:center; justify-content:center; gap:8px; color:var(--accent); margin-top:6px; min-height:44px}
+#trip-weather .map-icon {width:18px; height:18px}
+#trip-advice:not(:empty) {display:block; padding:10px 0 0; line-height:1.5}
+.trip-tags {display:flex; flex-wrap:wrap; margin-top:8px; gap:6px}
+.trip-tags span {padding:4px 8px; background:var(--panel); font-size:12px; border-radius:8px; color:var(--muted)}
+.trip-tags .open-now {color:var(--accent); background:var(--green)}
+@media(max-width:510px) {
+    #trip-setting {flex-basis:100%}
+    .trip-filters {justify-content:space-between}
+    #trip-category button {font-size:13px; padding:5px; gap:4px; overflow-wrap:anywhere}
+}

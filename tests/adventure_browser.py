@@ -52,7 +52,7 @@ def check_adventure(browser, url, width, height, mock_map, key):
             return route.fulfill(status=503, body='')
         i = names.index(name)
         point = dict(type='node', id=i+1, lat=47+offsets[i], lon=19,
-                     tags={'name': 'Hely ' + name}, city='Próbaváros' if not i else 'Másik')
+                     tags={'name': 'Hely ' + name, 'opening_hours': '24/7' if name=='food' else ''}, city='Próbaváros' if not i else 'Másik')
         route.fulfill(json={'elements': [point]})
 
     page.route('**/data/*.json', serve)
@@ -77,7 +77,12 @@ def check_adventure(browser, url, width, height, mock_map, key):
     assert page.evaluate('positions.length') == 0
     fail = False
     page.click('#trip-failed button')
-    expect(page.locator('#trip-category option')).to_have_count(8)
+    expect(page.locator('#trip-category button')).to_have_count(8)
+
+    def category(key):
+        if not page.locator('#trip-categories').evaluate('d=>d.open'):
+            page.click('#trip-summary')
+        page.click('#trip-category [data-key="'+key+'"]')
     expect(page.locator('#trip-input')).to_be_enabled()
     expect(page.locator('#trip-failed')).to_be_hidden()
     expect(page.locator('#trip-road-error')).to_be_visible()
@@ -107,12 +112,12 @@ def check_adventure(browser, url, width, height, mock_map, key):
     page.click('#surprise')
     expect(page.locator('.trip-title')).to_contain_text('Hely food')
     page.click('#trip-all')
-    page.select_option('#trip-category', 'castle')
+    category('castle')
     expect(page.locator('#surprise')).to_be_disabled()
     expect(page.locator('.trip-save')).to_have_text('Meglátogatva')
     page.check('#trip-hide')
     expect(count).to_have_text('0 találat')
-    page.select_option('#trip-category', '')
+    category('')
     page.click('#trip-center')
     expect(page.locator('#trip-origin')).to_contain_text('Térkép közepe')
     page.fill('#trip-input', 'ismeretlen')
@@ -125,6 +130,41 @@ def check_adventure(browser, url, width, height, mock_map, key):
     expect(page.locator('#trip-origin')).to_contain_text('Próbaváros')
     page.locator('#trip-radius').get_by_text('10 km', exact=True).click()
     expect(count).to_have_text('2 találat')
+    category('food')
+    expect(count).to_have_text('1 találat')
+    category('park')
+    expect(count).to_have_text('2 találat')
+    page.check('#trip-open')
+    expect(page.locator('.trip-title')).to_contain_text('Hely food')
+    page.select_option('#trip-setting','out')
+    expect(count).to_have_text('0 találat')
+    page.uncheck('#trip-open')
+    expect(page.locator('.trip-title')).to_contain_text('Hely park')
+    page.select_option('#trip-setting','in')
+    expect(count).to_have_text('1 találat')
+    page.select_option('#trip-setting','')
+    category('')
+    assert page.evaluate('''() => {
+        const d = tripTime(new Date('2026-07-12T22:30:00Z'));
+        return d.day===0 && d.minute===30 && tripOpen('Su 22:00-02:00',d) &&
+            !tripOpen('Mo-Fr 09:00-21:00',d) && tripOpen('24/7; Mo off',d)===null &&
+            tripOpen('Mo-Su 00:00-12:00,13:00-18:00; PH off',d)===null;
+    }''')
+    page.route('https://api.open-meteo.com/**', lambda r:r.fulfill(status=503,body=''),times=1)
+    page.click('#trip-weather')
+    expect(page.locator('#trip-advice')).to_contain_text('nem érhető el')
+    seen = []
+    def rainy(route):
+        seen.append(route.request.url)
+        route.fulfill(json=dict(current=dict(temperature_2m=12,weather_code=63,time='2026-11-05T12:00'),
+                                daily=dict(time=['2026-11-05'],weather_code=[63],temperature_2m_min=[10],
+                                           temperature_2m_max=[16],precipitation_probability_max=[85])))
+    page.route('https://api.open-meteo.com/**',rainy)
+    page.click('#trip-weather')
+    expect(page.locator('#trip-advice')).to_contain_text('Beltéri tipp')
+    expect(page.locator('.trip-title')).to_contain_text('Hely food')
+    assert [parse_qs(urlparse(u).query)['latitude'][0] for u in seen]==['47.07','47.02']
+    page.click('#trip-all')
     page.click('#surprise')
     first = page.locator('.trip-title').inner_text()
     page.click('#surprise')
@@ -145,11 +185,12 @@ def check_adventure(browser, url, width, height, mock_map, key):
     # A felugró adatlap eltolhatja a térkép közepét. Pontos indulás a 3-as csomópontról.
     page.click('#trip-gps')
     page.evaluate('positions[3].ok({coords:{latitude:47.07,longitude:19}})')
-    page.select_option('#trip-category', 'food')
+    category('food')
     expect(count).to_have_text('0 találat')
     page.locator('#trip-radius').get_by_text('25 km', exact=True).click()
     expect(page.locator('.trip-distance')).to_have_text('kb. 15 km')
-    page.select_option('#trip-category', 'park')
+    category('')
+    category('park')
     page.locator('button.trip-save').evaluate('b=>{b.click(); b.click()}')
     expect(page.locator('span.trip-save')).to_have_text('Bakancslistán')
     records = page.evaluate('k=>JSON.parse(localStorage.getItem(k))', key)
@@ -161,7 +202,7 @@ def check_adventure(browser, url, width, height, mock_map, key):
     page.click('#adventure-open')
     page.fill('#trip-input', 'Próbaváros')
     page.press('#trip-input', 'Enter')
-    page.select_option('#trip-category', 'park')
+    category('park')
     expect(page.locator('span.trip-save')).to_have_text('Bakancslistán')
     page.locator('.trip-title').click()
     page.get_by_role('button', name='Részletek', exact=True).click()

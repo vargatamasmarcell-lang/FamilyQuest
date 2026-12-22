@@ -25,6 +25,66 @@ function straightLineDistance(a, b) {
     return 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
+// Csak az egyértelmű heti OSM-szabályokat értelmezzük. A többi állapot ismeretlen.
+const tripClock = new Intl.DateTimeFormat('en-GB', {
+    timeZone:'Europe/Budapest', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+});
+function tripTime(date = new Date()) {
+    const parts = Object.fromEntries(tripClock.formatToParts(date).map(p=>[p.type,p.value]));
+    return {day:['Mo','Tu','We','Th','Fr','Sa','Su'].indexOf(parts.weekday.slice(0,2)),
+        minute:Number(parts.hour)*60 + Number(parts.minute)};
+}
+
+function tripOpen(hours, {day,minute}) {
+    if (!hours) return null;
+    if (hours === '24/7') return true;
+    const days = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+    let open = false;
+    for (const rule of hours.split(';')) {
+        const match = rule.trim().match(/^((?:[A-Z][a-z](?:-[A-Z][a-z])?,?)+)\s+(.+)$/);
+        const schedule = match ? match[2] : rule.trim();
+        const active = new Set();
+        if (match && !/^[A-Z][a-z](-[A-Z][a-z])?(,[A-Z][a-z](-[A-Z][a-z])?)*$/.test(match[1])) return null;
+        for (const range of (match ? match[1] : 'Mo-Su').split(',')) {
+            const [a,b=a] = range.split('-').map(d=>days.indexOf(d));
+            if (!(a>=0 && b>=0)) return null;
+            for (let i=a; ; i=(i+1)%7) {
+                active.add(i);
+                if (i===b) break;
+            }
+        }
+        if (schedule==='off' || schedule==='closed') {
+            if (active.has(day)) open = false;
+            continue;
+        }
+        if (active.has(day)) open = false;
+        for (const period of schedule.split(',')) {
+            const times = period.trim().match(/^(\d{1,2}):([0-5]\d)-(\d{1,2}):([0-5]\d)$/);
+            if (!times) return null;
+            const start = 60*Number(times[1])+Number(times[2]);
+            const end = 60*Number(times[3])+Number(times[4]);
+            if (start>=1440 || end>1440 || start===end) return null;
+            if (active.has(day) && minute>=start && (end<start || minute<end)) open = true;
+            if (end<start && active.has((day+6)%7) && minute<end) open = true;
+        }
+    }
+    return open;
+}
+
+function tripSetting(key, tags) {
+    const indoor = tags.indoor==='yes' || tags.indoor_seating==='yes' || tags.location==='indoor';
+    const outdoor = tags.outdoor==='yes' || tags.outdoor_seating==='yes' || tags.location==='outdoor';
+    if (indoor && outdoor) return 'both';
+    if (indoor) return 'in';
+    if (outdoor && key!=='food') return 'out';
+    if (key==='food' && tags.indoor_seating==='no') return outdoor ? 'out' : '';
+    if (tags.indoor==='no') return 'out';
+    if (key==='food' && outdoor) return 'both~';
+    if (['museum','food'].includes(key) || tags.tourism==='aquarium') return 'in~';
+    if (['play','zoo','park'].includes(key) || ['swimming_area','beach_resort'].includes(tags.leisure)) return 'out~';
+    return '';
+}
+
 function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
     const dialog = $('adventure');
     const gps = $('trip-gps');
@@ -68,6 +128,8 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         request++;
         clearTimeout(timer);
         distances = filtered = ideas = pick = null;
+        clearAdvice();
+        clearTimeout(refresh);
         surprise.disabled = true;
         results.replaceChildren();
         for (const id of ['trip-road-error','trip-more','trip-all']) show(id, false);
@@ -133,16 +195,87 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
 
     const visited = row => linked.get(row.p.id)?.status === 'visited';
 
+    const selected = new Set();
+    const setting = $('trip-setting');
+    const onlyOpen = $('trip-open');
+    const tip = $('trip-weather');
+    const advice = $('trip-advice');
+    const labels = {in:'Beltéri',out:'Kültéri',both:'Beltéri és kültéri'};
+    const fits = (p,type) => p.setting.startsWith(type) || p.setting.startsWith('both');
+    let forecastRequest, refresh;
+
+    function clearAdvice() {
+        forecastRequest?.abort();
+        forecastRequest = null;
+        advice.textContent = '';
+        tip.disabled = !ideas?.length;
+    }
+
     function filter() {
         if (!distances) return;
+        const now = tripTime();
         filtered = distances.filter(row => row.meters <= radius * 1000 &&
-            (!category.value || category.value === row.p.category) &&
-            (!hideVisited.checked || !visited(row)));
+            (!selected.size || selected.has(row.p.category)) &&
+            (!hideVisited.checked || !visited(row)) &&
+            (!setting.value || fits(row.p,setting.value)) &&
+            (!onlyOpen.checked || tripOpen(row.p.hours,now)===true));
         ideas = filtered.filter(row => !visited(row));
         surprise.disabled = !ideas.length;
         pick = null;
+        clearAdvice();
         renderResults();
+        clearTimeout(refresh);
+        if (onlyOpen.checked) refresh = setTimeout(filter,60000 - Date.now()%60000);
     }
+
+    tip.onclick = async () => {
+        clearAdvice();
+        if (pick) {
+            pick = null;
+            renderResults();
+        }
+        const now = tripTime();
+        const candidates = ideas.filter(({p})=>p.setting && tripOpen(p.hours,now)!==false);
+        const outside = candidates.find(({p})=>fits(p,'out'));
+        const inside = candidates.find(({p})=>fits(p,'in'));
+        if (!outside && !inside) {
+            advice.textContent = 'Nincs ajánlható új hely a szűrőkkel. Próbálj nagyobb távolságot.';
+            return;
+        }
+        const controller = new AbortController();
+        forecastRequest = controller;
+        tip.disabled = true;
+        advice.textContent = 'Mai előrejelzés lekérése…';
+        const timeout = setTimeout(()=>controller.abort(),12000);
+        try {
+            // Legfeljebb két célpont időjárását kérjük le, csak külön gombnyomásra.
+            const first = outside || inside;
+            let data = await weather.forecast(first.p,controller.signal);
+            const rain = data.daily.precipitation_probability_max[0];
+            const current = data.current;
+            const pleasant = Number.isFinite(rain) && rain<50 && [0,1,2,3].includes(current.weather_code) &&
+                Number.isFinite(current.wind_speed_10m) &&
+                current.temperature_2m>=5 && current.temperature_2m<32 && current.wind_speed_10m<40;
+            const choice = pleasant ? first : inside;
+            if (choice && choice!==first) data = await weather.forecast(choice.p,controller.signal);
+            if (forecastRequest!==controller) return;
+            if (!choice) {
+                advice.textContent = 'Most inkább beltéri programot ajánlunk. Bővítsd a szűrést beltéri helyekkel.';
+                return;
+            }
+            pick = choice;
+            const chance = data.daily.precipitation_probability_max[0];
+            advice.textContent = (choice===outside && pleasant ? 'Szabadtéri tipp' : 'Beltéri tipp') +
+                ' · ' + Math.round(data.current.temperature_2m) + ' °C' +
+                (Number.isFinite(chance) ? ' · Ma ' + chance + '% csapadékesély' : '') + ' · Open-Meteo';
+            renderResults();
+        } catch {
+            if (forecastRequest===controller) advice.textContent = 'Az időjárás most nem érhető el. Próbáld újra később.';
+        } finally {
+            clearTimeout(timeout);
+            if (forecastRequest===controller) tip.disabled = false;
+        }
+    };
 
     function card({p, meters}) {
         const box = el('article','trip-card');
@@ -186,7 +319,18 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
             };
         }
         actions.append(control, directionsFor(p));
-        box.append(title, actions, destinationTools(p));
+        box.append(title);
+        const info = el('div','trip-tags');
+        if (p.setting) info.append(el('span','',labels[p.setting.replace('~','')] +
+            (p.setting.endsWith('~') ? ' · becsült' : '')));
+        const open = tripOpen(p.hours,tripTime());
+        if (open!==null) {
+            const tag = el('span',open ? 'open-now' : '',open ? 'Most nyitva' : 'Most zárva');
+            tag.title = p.hours;
+            info.append(tag);
+        }
+        if (info.childElementCount) box.append(info);
+        box.append(actions, destinationTools(p));
         return box;
     }
 
@@ -241,8 +385,24 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         measure();
     }
 
-    for (const key of keys) category.add(new Option(C[key][1], key));
-    category.onchange = hideVisited.onchange = filter;
+    for (const key of ['',...keys]) {
+        const b = key ? categoryLabel(key,C[key][1],'button') : el('button','','Összes');
+        b.dataset.key = key;
+        b.setAttribute('aria-pressed',String(!key));
+        b.onclick = () => {
+            if (!key) selected.clear();
+            else if (selected.has(key)) selected.delete(key);
+            else selected.add(key);
+            if (selected.size===keys.length) selected.clear();
+            for (const option of category.children) {
+                option.setAttribute('aria-pressed',option.dataset.key ? selected.has(option.dataset.key) : !selected.size);
+            }
+            $('trip-summary').textContent = selected.size ? [...selected].map(k=>C[k][1]).join(' · ') : 'Minden kategória';
+            filter();
+        };
+        category.append(b);
+    }
+    setting.onchange = onlyOpen.onchange = hideVisited.onchange = filter;
     for (const value of [5,10,25,50,100]) {
         const button = el('button','',value + ' km');
         button.setAttribute('aria-pressed', value === radius);
@@ -254,6 +414,8 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         $('trip-radius').append(button);
     }
 
+    tip.prepend(mapIcon('drop'));
+    tip.title = 'Az Open-Meteo legfeljebb két célpont kerekített koordinátáit kapja meg.';
     $('trip-center').prepend(mapIcon('fit'));
     $('trip-center').disabled = !map;
     $('trip-center').onclick = mapOrigin;
@@ -298,12 +460,13 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
             town.value + ' (becsült középpont)');
     };
     surprise.onclick = () => {
+        clearAdvice();
         const pool = pick && ideas.length > 1 ? ideas.filter(row => row !== pick) : ideas;
         pick = pool[Math.floor(Math.random() * pool.length)];
         renderResults();
         results.scrollIntoView({block:'nearest'});
     };
-    $('trip-all').onclick = () => { pick = null; renderResults(); };
+    $('trip-all').onclick = () => { clearAdvice(); pick = null; renderResults(); };
     $('trip-more').onclick = more;
     $('trip-failed').querySelector('button').onclick = load;
     $('adventure-open').onclick = () => {
@@ -315,6 +478,8 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
     dialog.onclose = () => {
         if (dialog.open) return;
         session++;
+        clearAdvice();
+        clearTimeout(refresh);
         locationRequest++;
         request++;
         clearTimeout(timer);
