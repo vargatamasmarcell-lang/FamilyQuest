@@ -14,7 +14,7 @@ from county_browser import check_counties
 from adventure_browser import check_adventure
 from weather_browser import check_weather
 from planner_browser import check_planner
-from facilities_browser import check_facilities
+from facilities_browser import check_facilities, check_family_filters
 
 KEY = 'familyquest.places.v1'
 TILE = Path('icons/icon-192.png').read_bytes()
@@ -307,6 +307,7 @@ if __name__ == '__main__':
             check_weather(browser, url, *size, mock_map, KEY)
             check_planner(browser, url, *size, mock_map, KEY)
             check_facilities(browser, url, *size, mock_map, KEY)
+            check_family_filters(browser, url, *size, mock_map, KEY)
             check(browser, url, *size)
             check_auth(browser, url, *size, mock_map, KEY)
         check_sync(browser, url, mock_map, KEY)

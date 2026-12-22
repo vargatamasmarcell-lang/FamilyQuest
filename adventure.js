@@ -128,6 +128,7 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         request++;
         clearTimeout(timer);
         distances = filtered = ideas = pick = null;
+        family.report(null);
         clearAdvice();
         clearTimeout(refresh);
         surprise.disabled = true;
@@ -195,6 +196,7 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
 
     const visited = row => linked.get(row.p.id)?.status === 'visited';
 
+    const family = facilities.filters($('trip-family'),filter);
     const selected = new Set();
     const setting = $('trip-setting');
     const onlyOpen = $('trip-open');
@@ -212,13 +214,26 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
     }
 
     function filter() {
-        if (!distances) return;
+        if (!distances || !dialog.open) return;
+        if (family.blocked) {
+            filtered = ideas = pick = null;
+            clearAdvice();
+            clearTimeout(refresh);
+            surprise.disabled = true;
+            results.replaceChildren();
+            show('trip-more',false);
+            show('trip-all',false);
+            $('trip-count').textContent = 'Szűrés szünetel';
+            return;
+        }
         const now = tripTime();
         filtered = distances.filter(row => row.meters <= radius * 1000 &&
             (!selected.size || selected.has(row.p.category)) &&
             (!hideVisited.checked || !visited(row)) &&
             (!setting.value || fits(row.p,setting.value)) &&
-            (!onlyOpen.checked || tripOpen(row.p.hours,now)===true));
+            (!onlyOpen.checked || tripOpen(row.p.hours,now)===true) &&
+            (!family.active || family.matches(row.p,row.p.tags)));
+        family.report(filtered.length);
         ideas = filtered.filter(row => !visited(row));
         surprise.disabled = !ideas.length;
         pick = null;
@@ -353,7 +368,9 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
         shown = 0;
         more();
         if (items.length && !filtered.length) {
-            results.append(el('p','muted','Nincs találat. Próbálj másik távolságot, kategóriát vagy indulási helyet.'));
+            results.append(el('p','muted',family.active ?
+                'Nincs igazolt találat. Kapcsolj ki egy feltételt a családbarát szűrőknél, vagy növeld a távolságot.' :
+                'Nincs találat. Próbálj másik távolságot, kategóriát vagy indulási helyet.'));
         }
     }
 
