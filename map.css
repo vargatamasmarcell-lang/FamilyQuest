@@ -213,3 +213,46 @@ body:has(#place-sheet[open]) {overflow:hidden}
 @media(max-width:345px) {
     #map-place .discovery-save svg {display:none}
 }
+
+/* Helyszíni tudnivalók */
+.facility-open {
+    display:flex; align-items:center; gap:9px; width:100%; min-height:46px;
+    background:var(--raised); margin:10px 0; font-size:15px; font-weight:650;
+    text-align:left; padding:9px 13px;
+}
+.facility-open .map-icon {width:20px; height:20px; color:var(--accent)}
+.facility-open .map-icon:last-child {width:16px; margin-left:auto; transform:rotate(-90deg)}
+:is(.trip-card,.plan-stop) .facility-open {background:var(--panel); font-size:14px; margin:9px 0 0}
+#facilities {padding-top:0; overscroll-behavior:contain}
+#facilities .dialog-header {position:sticky; top:0; z-index:1; padding:18px 0 14px; background:var(--panel); margin:0}
+#facility-title {font-size:22px; line-height:1.2; margin:5px 0}
+#facility-town {font-size:14px; overflow-wrap:anywhere}
+#facilities .icon-button {flex:none; align-self:flex-start; min-height:44px}
+.facility-grid {margin:0; padding:0 14px; background:var(--raised); border-radius:14px; border:1px solid var(--line)}
+.facility-row {display:grid; grid-template-columns:auto 1fr; align-items:center; gap:0 10px; min-height:45px; font-size:15px; padding:9px 0}
+.facility-row+.facility-row {border-top:1px solid var(--line)}
+.facility-row dt {display:flex; align-items:center; gap:10px}
+.facility-row dd {margin:0; text-align:right; font-weight:650; overflow-wrap:anywhere}
+.facility-row .muted {font-weight:400}
+.facility-row .facility-extra {grid-column:1 / -1; font-size:13px; margin-top:3px; line-height:1.4}
+#facilities small {display:block; font-size:13px; font-weight:400; margin-top:3px; line-height:1.4}
+#facilities .map-icon {width:20px; height:20px; color:var(--accent)}
+.facility-hours {font-size:14px; margin-top:10px; line-height:1.5; overflow-wrap:anywhere}
+.facility-link {display:flex; align-items:center; gap:7px; color:var(--accent); min-height:44px; font-size:14px; font-weight:650}
+#facilities .facility-link .map-icon:last-child {width:16px; height:16px}
+#facilities h3 {display:flex; align-items:center; justify-content:space-between; font-size:17px; margin:14px 0 10px}
+#facilities h3 span {font-size:13px; font-weight:450; color:var(--muted)}
+.facility-result {background:var(--raised); border:1px solid var(--line); padding:12px; border-radius:13px; margin-top:7px; gap:10px}
+.facility-result:hover {border-color:var(--accent)}
+.facility-result span {color:var(--text); flex:1; overflow-wrap:anywhere}
+.facility-result b {white-space:nowrap}
+#facilities p {font-size:14px; line-height:1.5; margin:8px 0}
+#facilities .facility-note {font-size:13px; margin:15px 0 0}
+@media (max-width:440px) {
+    .facility-grid {padding:0 10px}
+    .facility-row {font-size:14px; column-gap:6px}
+    .facility-row dt, .facility-result {gap:6px}
+    .facility-result {padding:10px 8px; font-size:13px}
+    #facility-title {font-size:19px}
+}
+@media (max-height:480px) {#facilities .dialog-header {position:static}}

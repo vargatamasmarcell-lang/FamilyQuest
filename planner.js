@@ -340,7 +340,7 @@ const planner = (() => {
         box.append(title,tools);
         const actions = directionsFor(p);
         actions.prepend(weather.button(p));
-        box.append(actions);
+        box.append(actions,facilities.button(p));
         return box;
     }
 
