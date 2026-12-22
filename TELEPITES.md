@@ -1,4 +1,4 @@
-# FamilyQuest V0.9.6
+# FamilyQuest V0.9.7
 
 ## Közzététel GitHub Pagesen
 
@@ -9,6 +9,14 @@ A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a h�
 ## Helyadatlap a térképen
 
 A jelölőre vagy keresési találatra kattintva széles képernyőn a térkép mellett jelennek meg az adatok. A bezárógomb, az Escape vagy a térkép üres részére kattintás visszahozza a korábbi nézetet. Kisebb képernyőn az adatlap alulról nyílik meg, teljes képernyőn a rendelkezésre álló helyhez igazodik. A mentett helyek részletes adatlapja a **Részletek** gombbal érhető el. Az útvonaltervezés, az időjárás és a napi terv a jelölőről közvetlenül elérhető.
+
+## Helyszíni tudnivalók
+
+A térképes adatlapon, a Kalandkeresőben, a mentett élményeknél és a napi terv megállóinál a **Helyszíni tudnivalók** gomb mutatja a helyszínhez tartozó OSM-adatokat. Itt ellenőrizhető a parkolás, a mosdó, a pelenkázó, a kerekesszékes hozzáférés, a kutyák beengedése és a belépődíj. A „Nincs adat” azt jelenti, hogy az adott információ hiányzik vagy nem értelmezhető. A díjak és a hozzáférés időközben változhatnak.
+
+Az **A közelben** rész a legközelebbi jelölt parkolót, mosdót és pelenkázós mosdót keresi a helyszín térképpontjától legfeljebb 300 méterre, légvonalban. A találat megnyitja az adott objektum OpenStreetMap-adatlapját. Az ismert magán- és vendégparkolókat kiszűrjük. A közeli létesítmények elérhetősége, bejárata és a tényleges gyalogút a helyszínen ellenőrizendő.
+
+A hét kategória mellett a Geofabrik-kivonatból külön `data/nearby/services.json` fájl készül. A böngésző ezt csak az első megnyitáskor tölti be. A közelség számítása helyben történik, a kérésben nincsenek személyes koordináták. A korábbi OSM-mentéseket azonosító alapján kapcsoljuk a friss adatokhoz. Kézzel felvett helyeken is működik a közeli keresés. A napló és a napi terv tárolási formátuma változatlan.
 
 ## Egynapos kirándulás
 
@@ -158,6 +166,7 @@ node --check map-ui.js
 node --check basemap.js
 node --check counties.js
 node --check discovery.js
+node --check facilities.js
 node --check auth.js
 node --check sync.js
 node --check supabase-config.js

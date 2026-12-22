@@ -36,7 +36,7 @@
                 id, lat, lng, category: key,
                 name: String(t['name:hu'] || t.name || C[key][1]).slice(0, 120),
                 city: String(t['addr:city'] || o.city || ''),
-                setting: tripSetting(key,t),
+                tags: t, setting: tripSetting(key,t),
                 hours: String(t.opening_hours || ''),
                 url: 'https://www.openstreetmap.org/' + o.type + '/' + o.id
             });
@@ -135,7 +135,7 @@
             if (p.rating) status.append(' · ★ ' + p.rating + '/5');
         }
         const actions = el('div','place-actions');
-        const content = [status,actions];
+        const content = [status,actions,facilities.button(p)];
         if (p.url) {
             for (const [value,icon,text] of [
                 ['planned','flag','Bakancslistára'], ['visited','check','Meglátogattuk']
@@ -462,6 +462,15 @@
         updateMap();
     };
 
+    facilities.setup(async p => {
+        // A felhasználó szerkeszthette a kategóriát, de az OSM-azonosító változatlan.
+        if (keys.includes(p.category)) {
+            const match = (await getCategory(p.category)).find(item=>item.id===p.id);
+            if (match) return match;
+        }
+        const groups = await Promise.all(keys.filter(k=>k!==p.category).map(getCategory));
+        return groups.flat().find(item=>item.id===p.id);
+    });
     planner.setup({keys, getCategory, linkedPlaces});
     setupAdventure({keys, getCategory, linkedPlaces, choose});
     if (map) {

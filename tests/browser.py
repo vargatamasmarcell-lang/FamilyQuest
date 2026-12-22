@@ -14,6 +14,7 @@ from county_browser import check_counties
 from adventure_browser import check_adventure
 from weather_browser import check_weather
 from planner_browser import check_planner
+from facilities_browser import check_facilities
 
 KEY = 'familyquest.places.v1'
 TILE = Path('icons/icon-192.png').read_bytes()
@@ -292,6 +293,8 @@ def check(browser, url, width, height):
 
 
 if __name__ == '__main__':
+    # A böngésző párhuzamos fájlkéréseit lassabb gépen is fogadja a helyi tesztkiszolgáló.
+    ThreadingHTTPServer.request_queue_size = 128
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         chrome = shutil.which('google-chrome') or shutil.which('chromium')
@@ -303,6 +306,7 @@ if __name__ == '__main__':
             check_adventure(browser, url, *size, mock_map, KEY)
             check_weather(browser, url, *size, mock_map, KEY)
             check_planner(browser, url, *size, mock_map, KEY)
+            check_facilities(browser, url, *size, mock_map, KEY)
             check(browser, url, *size)
             check_auth(browser, url, *size, mock_map, KEY)
         check_sync(browser, url, mock_map, KEY)

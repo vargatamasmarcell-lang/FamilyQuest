@@ -7,7 +7,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-for name in ['index.html', 'style.css', 'app.js', 'adventure.js', 'routing.js', 'adventure.css', 'weather.js', 'weather.css', 'planner.js', 'planner.css', 'discovery.js', 'sw.js', 'icons/icon.svg',
+for name in ['index.html', 'style.css', 'app.js', 'adventure.js', 'routing.js', 'adventure.css', 'weather.js', 'weather.css', 'planner.js', 'planner.css', 'discovery.js', 'facilities.js', 'sw.js', 'icons/icon.svg',
              'counties.js', 'counties.css', 'map-ui.js', 'map.css', 'basemap.js',
              'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/leaflet.LICENSE',
              'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.LICENSE',
@@ -37,6 +37,17 @@ if len(sys.argv) > 1:
     with gzip.open(root / 'speeds.bin', 'rb') as speed_file:
         speeds = speed_file.read()
         assert len(speeds) == edges and min(speeds) > 0 and max(speeds) <= 130
+    services = json.loads((root / 'nearby' / 'services.json').read_text())
+    assert services['license']=='ODbL-1.0' and services['updated']
+    for kind in ['parking', 'toilets']:
+        rows = services[kind]
+        assert rows and rows == sorted(rows)
+        assert len({row[2] for row in rows}) == len(rows)
+        for lat, lon, ref, tags in rows:
+            assert 45 < lat < 49 and 15 < lon < 24
+            assert re.fullmatch(r'(node|way|relation)/[0-9]+', ref)
+            assert tags.get('access', 'yes') in ('yes', 'public', 'permissive')
+        print(kind,len(rows))
     seen = set()
     for key in ['zoo', 'castle', 'food', 'park', 'play', 'water', 'museum']:
         data = json.loads((root / f'{key}.json').read_text())

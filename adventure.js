@@ -330,7 +330,7 @@ function setupAdventure({keys, getCategory, linkedPlaces, choose}) {
             info.append(tag);
         }
         if (info.childElementCount) box.append(info);
-        box.append(actions, destinationTools(p));
+        box.append(facilities.button(p), actions, destinationTools(p));
         return box;
     }
 

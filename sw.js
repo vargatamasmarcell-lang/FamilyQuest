@@ -1,10 +1,10 @@
 'use strict';
-const CACHE='familyquest-shell-v9-6';
+const CACHE='familyquest-shell-v9-7';
 const SHELL=[
     './','./index.html','./style.css','./app.js','./adventure.js','./routing.js','./adventure.css','./weather.js','./weather.css','./planner.js','./planner.css','./map-ui.js','./basemap.js','./map.css','./counties.js','./counties.css','./geo/mini.svg',
     './vendor/leaflet.js','./vendor/leaflet.css','./vendor/maplibre-gl.js',
     './vendor/maplibre-gl.css','./vendor/leaflet-maplibre-gl.js',
-    './auth.js','./sync.js','./supabase-config.js','./vendor/supabase-auth.min.js','./discovery.js','./vendor/supercluster.min.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png'];
+    './auth.js','./sync.js','./supabase-config.js','./vendor/supabase-auth.min.js','./discovery.js','./facilities.js','./vendor/supercluster.min.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png'];
 // A nagyobb GeoJSON csak az első használat után kerüljön a gyorsítótárba.
 const ASSETS = [...SHELL,'./geo/counties.geojson'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
