@@ -1,4 +1,4 @@
-# FamilyQuest V0.9.7
+# FamilyQuest V0.9.8
 
 ## Közzététel GitHub Pagesen
 
@@ -10,13 +10,23 @@ A folyamat a Geofabrik magyarországi OpenStreetMap-kivonatából készíti a h�
 
 A jelölőre vagy keresési találatra kattintva széles képernyőn a térkép mellett jelennek meg az adatok. A bezárógomb, az Escape vagy a térkép üres részére kattintás visszahozza a korábbi nézetet. Kisebb képernyőn az adatlap alulról nyílik meg, teljes képernyőn a rendelkezésre álló helyhez igazodik. A mentett helyek részletes adatlapja a **Részletek** gombbal érhető el. Az útvonaltervezés, az időjárás és a napi terv a jelölőről közvetlenül elérhető.
 
+## Családbarát szűrők
+
+A térképen és a Kalandkeresőben külön választhatók ki a feltételek. Minden kijelölt feltételnek teljesülnie kell a többi keresési beállítással együtt. Ha egy szükséges adat hiányzik, a hely kimarad a találatokból. A **Szűrők törlése** csak az adott panel hat feltételét állítja alaphelyzetbe. A beállítások az oldal újratöltéséig maradnak meg.
+
+- **Ingyenes belépés** esetén az OpenStreetMap kifejezetten díjmentes belépést jelöl, feltételes díjszabás nélkül.
+- A **Kutyabarát** találatok közé a pórázzal vagy csak kültéren látogatható helyek is bekerülnek. A korlátozások a helyszíni tudnivalóknál ellenőrizhetők.
+- Az **Akadálymentes** szűrő a kerekesszékkel elérhetőként jelölt helyeket mutatja. A részlegesen hozzáférhető helyek kimaradnak.
+- A **Pelenkázó** a helyszínen jelölt pelenkázót keresi.
+- A **Parkoló** és a **Mosdó** külön kapcsolható. A helyszín saját szolgáltatása mellett a legfeljebb 300 méter légvonalbeli távolságra lévő létesítmény is megfelel. A szolgáltatás lehet fizetős vagy vendégeknek fenntartott. Ha a közeli adatok letöltése sikertelen, újra lehet próbálni, vagy ezek a szűrők kikapcsolhatók.
+
 ## Helyszíni tudnivalók
 
 A térképes adatlapon, a Kalandkeresőben, a mentett élményeknél és a napi terv megállóinál a **Helyszíni tudnivalók** gomb mutatja a helyszínhez tartozó OSM-adatokat. Itt ellenőrizhető a parkolás, a mosdó, a pelenkázó, a kerekesszékes hozzáférés, a kutyák beengedése és a belépődíj. A „Nincs adat” azt jelenti, hogy az adott információ hiányzik vagy nem értelmezhető. A díjak és a hozzáférés időközben változhatnak.
 
 Az **A közelben** rész a legközelebbi jelölt parkolót, mosdót és pelenkázós mosdót keresi a helyszín térképpontjától legfeljebb 300 méterre, légvonalban. A találat megnyitja az adott objektum OpenStreetMap-adatlapját. Az ismert magán- és vendégparkolókat kiszűrjük. A közeli létesítmények elérhetősége, bejárata és a tényleges gyalogút a helyszínen ellenőrizendő.
 
-A hét kategória mellett a Geofabrik-kivonatból külön `data/nearby/services.json` fájl készül. A böngésző ezt csak az első megnyitáskor tölti be. A közelség számítása helyben történik, a kérésben nincsenek személyes koordináták. A korábbi OSM-mentéseket azonosító alapján kapcsoljuk a friss adatokhoz. Kézzel felvett helyeken is működik a közeli keresés. A napló és a napi terv tárolási formátuma változatlan.
+A hét kategória mellett a Geofabrik-kivonatból külön `data/nearby/services.json` fájl készül. A böngésző ezt az első helyszíni adatlap megnyitásakor vagy a Parkoló, illetve a Mosdó szűrő első használatakor tölti be. A közelség számítása helyben történik, a kérésben nincsenek személyes koordináták. A korábbi OSM-mentéseket azonosító alapján kapcsoljuk a friss adatokhoz. Kézzel felvett helyeken is működik a közeli keresés. A napló és a napi terv tárolási formátuma változatlan.
 
 ## Egynapos kirándulás
 

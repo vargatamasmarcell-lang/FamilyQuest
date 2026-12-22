@@ -121,6 +121,125 @@ const facilities = (() => {
     }
 
     const baby = tags => (tags.changing_table || tags.diaper)==='yes';
+    function services() {
+        indexRequest ??= loadIndex().catch(error=>{ indexRequest = null; throw error; });
+        return indexRequest;
+    }
+
+    // A helyszín saját szolgáltatásait csak azonosított OSM-adatokból állapítjuk meg.
+    const options = [
+        ['free','ticket','Ingyenes belépés', t=>t.fee==='no' && !t['fee:conditional']],
+        ['dog','zoo','Kutyabarát', t=>!t['dog:conditional'] &&
+            ['yes','permissive','leashed','outside','unleashed','designated'].includes(t.dog)],
+        ['access','accessible','Akadálymentes', t=>['yes','designated'].includes(t.wheelchair)],
+        ['baby','baby','Pelenkázó', baby],
+        ['parking','parking','Parkoló', t=>['yes','customers','surface','underground','multi-storey',
+            'street_side','limited'].includes(t.parking) || (!t.parking && !!fee(t['parking:fee'])), 'parking'],
+        ['toilets','toilet','Mosdó', t=>!['no','private'].includes(t.toilets) &&
+            !['no','private'].includes(t['toilets:access']) &&
+            (['yes','customers','unisex'].includes(t.toilets) ||
+             ['yes','customers','permissive'].includes(t['toilets:access']) ||
+             ['yes','limited','designated'].includes(t['toilets:wheelchair'])), 'toilets']
+    ];
+
+    // A rendezett indexet a két szűrő és az adatlap közösen használja.
+    const proximity = new WeakMap();
+    function withinRange(place,data,kind) {
+        let known = proximity.get(place);
+        if (!known || known.lat!==place.lat || known.lng!==place.lng) {
+            known = {lat:place.lat,lng:place.lng};
+            proximity.set(place,known);
+        }
+        known[kind] ??= !!nearest(place,data[kind]);
+        return known[kind];
+    }
+
+    function filters(root,changed) {
+        const summary = el('summary');
+        const title = el('strong','','Családbarát szűrők');
+        const badge = el('span','family-badge');
+        summary.append(mapIcon('sliders'),title,badge,mapIcon('down'));
+        const grid = el('div','family-options');
+        grid.setAttribute('role','group');
+        grid.setAttribute('aria-label','Családbarát szűrők');
+        const note = el('p','muted','Minden kiválasztott feltételnek teljesülnie kell. Ismeretlen adat esetén a hely kimarad.');
+        const nearbyNote = el('p','muted','Parkoló és mosdó a helyszínen vagy légvonalban 300 méteren belül.');
+        const extra = el('p','muted');
+        const footer = el('div','family-footer');
+        const count = el('strong');
+        count.setAttribute('role','status');
+        const clear = el('button','family-clear','Szűrők törlése');
+        clear.type = 'button';
+        footer.append(count,clear);
+        const status = el('div','family-status');
+        status.setAttribute('role','status');
+        const retry = el('button','','Újrapróbálás');
+        retry.type = 'button';
+        root.append(summary,grid,note,nearbyNote,extra,footer);
+        root.after(status);
+        let selected = [], data, pending = false, error = false, revision = 0;
+        const buttons = options.map(([key,icon,label])=>{
+            const b = el('button');
+            b.type = 'button';
+            b.dataset.filter = key;
+            b.setAttribute('aria-pressed','false');
+            b.append(mapIcon(icon),el('span','',label),mapIcon('check'));
+            b.onclick = ()=>{
+                b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+                update();
+            };
+            grid.append(b);
+            return b;
+        });
+        function display() {
+            status.replaceChildren();
+            if (pending) status.append('Közeli szolgáltatások betöltése…');
+            if (error) status.append('A közeli szolgáltatások nem töltődtek be.',retry);
+            count.textContent = '';
+            changed();
+        }
+        async function update() {
+            const id = ++revision;
+            selected = options.filter((o,i)=>buttons[i].getAttribute('aria-pressed')==='true');
+            badge.textContent = selected.length || '';
+            clear.disabled = !selected.length;
+            extra.textContent = selected.some(([k])=>k==='dog') ?
+                'Pórázhoz kötött vagy csak kültéren kutyabarát helyek is szerepelnek. Nézd meg a helyszíni tudnivalókat.' : '';
+            error = false;
+            pending = !data && selected.some(o=>o[4]);
+            display();
+            if (!pending) return;
+            try {
+                const loaded = await services();
+                if (id!==revision) return;
+                data = loaded;
+            } catch {
+                if (id!==revision) return;
+                error = true;
+            }
+            pending = false;
+            display();
+        }
+        clear.disabled = true;
+        clear.onclick = ()=>{
+            for (const b of buttons) b.setAttribute('aria-pressed','false');
+            update();
+            summary.focus({preventScroll:true});
+        };
+        retry.onclick = update;
+        return {
+            get active() { return selected.length>0; },
+            get blocked() { return pending || error; },
+            matches(p,tags) {
+                return selected.every(([, , ,test,kind])=>
+                    (tags && test(tags)) || (kind && data && withinRange(p,data,kind)));
+            },
+            report(n) {
+                count.textContent = n==null ? '' : n.toLocaleString('hu-HU')+' találat';
+            }
+        };
+    }
+
     function renderNearby(p,data) {
         around.replaceChildren();
         const car = nearest(p,data.parking);
@@ -168,8 +287,7 @@ const facilities = (() => {
             return ()=>renderSite(record);
         });
         load(around,async()=>{
-            indexRequest ??= loadIndex().catch(error=>{ indexRequest = null; throw error; });
-            const data = await indexRequest;
+            const data = await services();
             return ()=>renderNearby(p,data);
         });
     }
@@ -183,5 +301,5 @@ const facilities = (() => {
         return b;
     }
 
-    return {button,setup:resolve=>{ lookup = resolve; }};
+    return {button,filters,setup:resolve=>{ lookup = resolve; }};
 })();

@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='familyquest-shell-v9-7';
+const CACHE='familyquest-shell-v9-8';
 const SHELL=[
     './','./index.html','./style.css','./app.js','./adventure.js','./routing.js','./adventure.css','./weather.js','./weather.css','./planner.js','./planner.css','./map-ui.js','./basemap.js','./map.css','./counties.js','./counties.css','./geo/mini.svg',
     './vendor/leaflet.js','./vendor/leaflet.css','./vendor/maplibre-gl.js',

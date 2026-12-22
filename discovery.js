@@ -9,6 +9,7 @@
     const info = $('result-info');
     let revision = 0;
     let dataset = [];
+    const family = facilities.filters($('map-family'),()=>drawDiscovery());
     let failures = [];
     let index = null;
     let visible = [];
@@ -336,8 +337,8 @@
     function updateMap() {
         const local = scope.value === 'local';
         const bounds = map.getBounds();
-        const saved = filtered();
-        visible = [...saved, ...dataset].filter(p => !local || bounds.contains(p));
+        visible = local ? dataset.filter(p=>bounds.contains(p)) : dataset;
+        family.report(visible.length);
         const points = visible.map(p => ({
             type: 'Feature', properties: p, geometry: {type:'Point', coordinates:[p.lng,p.lat]}
         }));
@@ -346,6 +347,7 @@
         const summary = visible.length.toLocaleString('hu-HU') + ' hely';
         info.textContent = failures.length ? summary + ' · Nem elérhető: ' + failures.join(', ')
             : picking ? 'Koppints a kívánt helyre.'
+            : family.active && !visible.length ? '0 hely · Próbálj kevesebb feltételt a családbarát szűrőknél.'
             : summary + (visible.length > 1 ? ' · A számokra koppintva nagyíthatsz.' : '');
         show('retry', !!failures.length);
         suggest();
@@ -437,8 +439,21 @@
         closePlace();
         const stats = view === 'stats';
         if (!stats && (!onMap() || !map)) return;
+        show('map-family-wrap',!!map && !picking);
+        const useFamily = !stats && !picking && family.active;
+        family.report(null);
+        if (useFamily && family.blocked) {
+            searching = true;
+            info.textContent = 'A szűréshez szükség van a közeli szolgáltatások adataira.';
+            show('retry',false);
+            return;
+        }
+        const saved = stats ? [] : filtered();
         const discover = scope.value !== 'saved' && !favoriteOnly && !picking;
-        const needed = stats ? keys : discover ? keys.filter(inCategory) : [];
+        // A saját napló nem tárol OSM-címkéket. Az azonosító akkor is megmarad,
+        // ha a kategóriát vagy a nevet korábban átírták.
+        const needCatalog = useFamily && saved.some(p=>p.id.startsWith('osm:'));
+        const needed = stats || needCatalog ? keys : discover ? keys.filter(inCategory) : [];
         searching = true;
         if (stats) $('ratios').textContent = 'Statisztika betöltése…';
         else {
@@ -457,8 +472,15 @@
             if (group.status === 'rejected') failures.push(C[needed[i]][1]);
         });
         const items = groups.flatMap(g => g.value || []);
-        const linked = linkedPlaces(items);
-        dataset = items.filter(p => !linked.has(p.id) && matches(p.searchText));
+        const tagsById = needCatalog ? new Map(items.map(p=>[p.id,p.tags])) : null;
+        dataset = useFamily ? saved.filter(p=>family.matches(p,tagsById?.get(p.id))) : saved;
+        if (discover) {
+            const linked = linkedPlaces(items);
+            for (const p of items) {
+                if (inCategory(p.category) && !linked.has(p.id) && matches(p.searchText) &&
+                    (!useFamily || family.matches(p,p.tags))) dataset.push(p);
+            }
+        }
         updateMap();
     };
 
