@@ -36,6 +36,7 @@
                 id, lat, lng, category: key,
                 name: String(t['name:hu'] || t.name || C[key][1]).slice(0, 120),
                 city: String(t['addr:city'] || o.city || ''),
+                setting: tripSetting(key,t),
                 hours: String(t.opening_hours || ''),
                 url: 'https://www.openstreetmap.org/' + o.type + '/' + o.id
             });

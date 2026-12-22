@@ -49,7 +49,7 @@ def add(kind, oid, tags, lat, lon):
         "id": oid,
         "lat": round(lat, 6),
         "lon": round(lon, 6),
-        "tags": {k: t[k] for k in ("name", "name:hu", "addr:city", "opening_hours") if k in t}
+        "tags": {k: t[k] for k in ("name", "name:hu", "addr:city", "opening_hours", "indoor", "outdoor", "location", "tourism", "leisure", "outdoor_seating", "indoor_seating") if k in t}
     }
 
 class Handler(osmium.SimpleHandler):

@@ -1,4 +1,4 @@
-# FamilyQuest V0.9.4.1
+# FamilyQuest V0.9.5
 
 ## Közzététel GitHub Pagesen
 
@@ -27,6 +27,12 @@ Csak gombnyomásra indul kérés a [nyílt Open-Meteo szolgáltatáshoz](https:/
 ## Kalandkereső
 
 A **Főoldal** és a **Térkép** nézetben koppints a **Hova menjünk ma?** gombra. A keresés a térkép közepéről indul, alapból legfeljebb 25 km-es autóútra. Az 5, 10, 25, 50 és 100 km-es határok, a sorrend és a véletlen ajánlás is a becsült legrövidebb autóutat használják. A kategóriaszűrő független a térkép szűrőitől.
+
+A **Minden kategória** alatt egyszerre több kategóriát jelölhetsz ki. Az **Összes** törli a kategóriaszűrést. A **Csak új helyek** elrejti a már meglátogatott célokat, a bakancslistára vett helyeket megtartja. A beltéri és kültéri szűrők az OSM helyszínadatait használják. A kategóriából kikövetkeztetett besorolás „becsült” jelölést kap, az ismeretlen besorolású helyek a szűrés nélküli listán elérhetők.
+
+A **Most nyitva** a budapesti idő szerinti heti nyitvatartást ellenőrzi. Kezeli a 24/7 jelölést, a napokat, a naptartományokat, a több időszakot és az éjfélen átnyúló nyitvatartást. Ismeretlen, ünnepi és szezonális szabályoknál kihagyja a helyet. Indulás előtt érdemes ellenőrizni a nyitvatartást az üzemeltetőnél is.
+
+Az **Időjáráshoz illő tipp** a szűrt, még nem látogatott, ismert adatok szerint nem zárt helyek közül választ. A legközelebbi kültéri programot akkor javasolja, ha az aktuális égkép derült vagy felhős, a hőmérséklet legalább 5 és 32 °C alatti, a szél 40 km/h alatti és a mai csapadékesély 50% alatti. Egyébként beltéri programot keres. Az Open-Meteo kérésenként legfeljebb két célpont két tizedesre kerekített koordinátáit kapja meg. A tipp nem időjárási riasztás.
 
 A Kalandkereső megnyitáskor betölti a tömörített magyarországi úthálózatot (kb. 5 MB). A `routing.js` háttérben, a böngészőben futtatja a Dijkstra-algoritmust az összes célhoz. Az útszakaszok hosszával számol, az egyirányú utcákat és körforgalmakat is figyelembe veszi. Az indulási koordinátákat nem küldi útvonaltervező szolgáltatónak. Ha az úthálózat nem töltődik be, az újrapróbálás mellett külön választható a légvonalbeli keresés.
 
