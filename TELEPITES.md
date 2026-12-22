@@ -1,4 +1,4 @@
-# FamilyQuest V0.9.5
+# FamilyQuest V0.9.6
 
 ## Közzététel GitHub Pagesen
 
@@ -15,6 +15,14 @@ A jelölőre vagy keresési találatra kattintva széles képernyőn a térkép 
 Az **Egynapos kirándulás** a Főoldalról, a Térképről és a Bakancslistáról nyitható meg. A Kalandkeresőben a **Napi terv megnyitása** gomb vezet hozzá. Dátumot választhatsz, helyszíneket kereshetsz név és település szerint, vagy válogathatsz a bakancslistáról. A **Napi tervhez** gomb a találatoknál, a mentett helyeknél és a térképes adatlapokon közvetlenül hozzáadja a helyet.
 
 Az első megálló az indulási pont. A sorrend a nyilakkal állítható, az időpont megadása opcionális. A terv az egyes útszakaszok becsült autós távolságát és az össztávot mutatja, igény szerint az első megállóhoz való visszaúttal együtt. Ismeretlen szakasz esetén az össztáv helyett figyelmeztetés jelenik meg. A Google Maps útvonal csak az adott hivatkozás megnyitásakor adja át a megállók koordinátáit. A mobilos korlát miatt legfeljebb három köztes pont jut egy hivatkozásba.
+
+A **Rövidebb sorrend** megőrzi az indulási pontot, és a kiszámított közúti távolságok alapján javasol bejárást. Az egyirányú utakat és a kiválasztott visszautat is figyelembe veszi. 3–13 megállónál a legrövidebb sorrendet számolja ki. 14–40 megállónál közelítő módszerrel keres javítást. Ennél hosszabb listán a kézi rendezés használható. A javaslatot külön el kell fogadni. A megadott időpontok a helyszínhez kötve maradnak, az algoritmus nem optimalizál időablakokra.
+
+Az **Autó és hazautazás** alatt add meg az átlagfogyasztást és a literenkénti árat. A 7 l/100 km és 600 Ft/l szerkeszthető példaérték. A becslés a teljes távolságból számolja az üzemanyagot és annak költségét. Az útdíj és a parkolás nincs benne. A vezetési időt az útszakasz típusa és az ismert sebességkorlát alapján becsüljük. Az úthálózattal együtt készülő `data/speeds.bin` hiányában az alkalmazás jelzett 45 km/h átlaggal számol. A becslés nem tartalmaz élő forgalmi adatot vagy pihenőidőt.
+
+A hazaút végpontja lehet egy mentett hely, megálló vagy a főtérkép aktuális közepe. Ehhez előbb igazítsd középre a kívánt pontot, majd válaszd ki **A térkép jelenlegi közepe** lehetőséget. A böngésző a tervvel együtt helyben menti a végpontot. A hazautat minden módosításkor újraszámoljuk. Külön hazautazás és az első ponthoz visszatérő körút közül egyszerre egy használható.
+
+Az **Útvonal a térképen** gomb a számításban szereplő útszakaszok egyszerűsített vonalát mutatja számozott megállókkal. A szaggatott vonal a visszaút. A térképcsempéket az OpenStreetMap szolgáltatja. A megállók közúti csatlakozásáig tartó gyalogút kimarad. Ha bármelyik szakasz ismeretlen, az alkalmazás nem ad félrevezető összesítést.
 
 Egy szerkeszthető napi terv tárolódik a böngészőben, a `familyquest.dayplan.v1` kulcson, az élményektől és a bakancslistától függetlenül. A terv a hozzáadáskori helyadatokat őrzi meg fotó és naplóbejegyzés nélkül. A terv nem része az élmények JSON-mentésének vagy a felhőszinkronnak. Törlése nem módosítja az élményeket.
 
