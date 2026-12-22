@@ -34,6 +34,9 @@ if len(sys.argv) > 1:
         assert magic == b'FQR1' and 100000 <= nodes <= 3000000 and 100000 <= edges <= 4000000
         assert len(roads.read()) >= 3 * nodes + 2 * edges
         print('Úthálózat', nodes, edges)
+    with gzip.open(root / 'speeds.bin', 'rb') as speed_file:
+        speeds = speed_file.read()
+        assert len(speeds) == edges and min(speeds) > 0 and max(speeds) <= 130
     seen = set()
     for key in ['zoo', 'castle', 'food', 'park', 'play', 'water', 'museum']:
         data = json.loads((root / f'{key}.json').read_text())

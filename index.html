@@ -27,7 +27,7 @@
 <script defer src="basemap.js"></script>
 </head>
 <body>
-<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.9.5 · <span id="save-mode">Helyi mentés</span></div></aside>
+<aside class="sidebar"><a class="brand" href="#home"><img src="icons/icon.svg" alt=""><div>Family<span>Quest</span><small>Családi élmények térképen</small></div></a><nav id="desktop-nav" aria-label="Főmenü"></nav><div class="side-art" aria-hidden="true"><svg viewBox="0 0 220 130"><path fill="#203c2e" d="M0 98L60 23 89 60 136 9 220 94V130H0Z"/><path fill="#315d3d" d="M0 112L71 58 112 102 161 51 220 93V130H0Z"/><path fill="#162c22" d="M0 113Q70 83 126 116T220 96V130H0Z"/><g fill="#a3e86b"><path d="M18 96l13-30 13 30h-8v22H26V96zM177 79l12-29 12 29h-8v31h-8V79zM198 100l9-23 9 23h-5v21h-7v-21z"/></g></svg><strong>Fedezzük fel együtt!</strong><p>Gyűjtsük az élményeket, ne csak a kilométereket.</p></div><div class="version">V0.9.6 · <span id="save-mode">Helyi mentés</span></div></aside>
 <main><header><div><div class="mobile-brand"><img src="icons/icon.svg" alt="">Family<span>Quest</span></div><div class="eyebrow">A CSALÁD KALANDJAI</div><h1 id="page-title">Üdv újra, Család! 👋</h1><p id="page-subtitle" class="muted">Minden közös kaland egy helyen.</p></div><div class="header-actions"><div id="search-box"><input type="search" id="search" autocomplete="off" aria-controls="suggestions" aria-expanded="false" role="combobox" aria-autocomplete="list" placeholder="Hely vagy település…" aria-label="Keresés név vagy település alapján"><div id="suggestions" role="listbox" aria-label="Keresési találatok" class="hidden"></div></div><button id="account-open" class="icon-button" aria-label="Bejelentkezés" title="Bejelentkezés" aria-haspopup="dialog">
 <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
 </button><button id="theme" class="icon-button" aria-label="Téma váltása">☀</button><button id="add" class="primary">＋ Új hely</button></div></header>
@@ -181,7 +181,7 @@
   </div>
 </section>
 <h2>Adatok és beállítások</h2><p class="muted settings-text">A JSON-mentés a megnyitott napló helyeit és fotóit tartalmazza. Őrizd biztonságos helyen. A személyes adataid nem kerülnek a GitHubra.</p><div class="button-row"><button id="export">↓ Biztonsági mentés</button><button id="import">↑ Visszaállítás</button><input id="import-file" type="file" accept=".json,application/json" hidden></div><h3 class="section-title">Kipróbálás</h3><p class="muted settings-text">A mintahelyek nem valódi látogatások. Bármikor külön eltávolíthatók.</p><div class="button-row"><button id="demo">Mintahelyek hozzáadása</button><button id="clear-demo">Mintahelyek törlése</button></div><h3 class="section-title">Telepítés</h3><p class="muted settings-text">Androidon a Chrome menüjében keresd az Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz lehetőséget. A térképhez internetkapcsolat kell.</p></section>
-<footer>FamilyQuest V0.9.5 · <span id="save-status">Helyi mentés</span> · A térkép külső szolgáltatót használ.</footer></main>
+<footer>FamilyQuest V0.9.6 · <span id="save-status">Helyi mentés</span> · A térkép külső szolgáltatót használ.</footer></main>
 <template id="nav-icons">
   <svg data-page="home" viewBox="0 0 24 24">
     <path fill="#f3a955" d="M16 4h3v7h-3z"/>
@@ -239,7 +239,30 @@
     <label>Kirándulás napja<input type="date" id="plan-date"></label>
     <div><strong id="plan-total" role="status"></strong><small id="plan-caption"></small></div>
   </div>
+  <div id="plan-estimate" class="hidden">
+    <div><small>Vezetési idő</small><strong id="plan-time"></strong></div>
+    <div><small>Üzemanyag</small><strong id="plan-litres"></strong></div>
+    <div><small>Költség</small><strong id="plan-cost"></strong></div>
+  </div>
+  <details class="plan-settings">
+    <summary>Autó és hazautazás</summary>
+    <div class="plan-car">
+      <label>Fogyasztás (l/100 km)<input required id="plan-usage" type="number" step="0.1" min="0.1" max="100" inputmode="decimal"></label>
+      <label>Üzemanyagár (Ft/l)<input required id="plan-price" type="number" step="1" min="1" max="10000" inputmode="numeric"></label>
+    </div>
+    <small class="muted">A kezdőértékek példák. A menetidő forgalom és pihenők nélkül értendő.</small>
+    <label>Automatikus hazaút<select id="plan-home"></select></label>
+    <small id="plan-home-note" class="muted">A kiválasztott címet a terv végéhez adjuk. Csak ebben a böngészőben mentjük.</small>
+  </details>
   <label class="plan-round"><input type="checkbox" id="plan-round"> Vissza az első megállóhoz</label>
+  <div id="plan-tools" class="hidden">
+    <button id="plan-optimise">Rövidebb sorrend</button>
+    <button id="plan-view" aria-expanded="false" aria-controls="plan-map">Útvonal a térképen</button>
+  </div>
+  <div id="plan-order" role="status"></div>
+  <div id="plan-map" class="hidden" aria-label="Becsült útvonal és megállók"></div>
+  <small class="hidden muted" id="plan-key">A lila szaggatott vonal a visszautat jelzi.</small>
+  <small id="plan-fallback" class="muted"></small>
   <div class="plan-picker">
     <input id="plan-search" type="search" placeholder="Helyszín vagy település…" aria-label="Megálló keresése" autocomplete="off">
     <button id="plan-bucket">Bakancslista</button>
@@ -251,7 +274,7 @@
   <div id="plan-stops"></div>
   <div id="plan-routes"></div>
   <button id="plan-retry" class="hidden">Úthálózat újratöltése</button>
-  <p id="plan-note" class="muted">Az első megálló az indulási pont. Az autóút becslése a magyarországi úthálózaton alapul. A Google Maps a link megnyitásakor megkapja az adott szakasz megállóit.</p>
+  <p id="plan-note" class="muted">Az első megálló az indulási pont. A becslés a magyar úthálózaton és az úttípusok átlagsebességén alapul. A térképvázlat nem navigáció. A Google Maps a link megnyitásakor megkapja az adott szakasz megállóit.</p>
   <button class="subtle" id="plan-reset">Terv törlése</button>
 </dialog>
 <dialog id="weather" aria-labelledby="weather-title">

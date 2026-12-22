@@ -29,6 +29,17 @@ def direction(tags):
     return int(value in ('yes', '1', 'true'))
 
 
+def typical_speed(tags):
+    # Becsült haladási sebesség km/h-ban, lámpákkal és lassításokkal együtt.
+    speed = {'motorway': 105, 'trunk': 80, 'primary': 65, 'secondary': 55,
+             'tertiary': 45, 'residential': 25, 'service': 15, 'living_street': 12,
+             'motorway_link': 45, 'trunk_link': 40}.get(tags['highway'], 35)
+    limit = tags.get('maxspeed', '')
+    if limit.isdecimal() and len(limit) <= 3 and int(limit) > 0:
+        speed = min(speed, max(1, round(int(limit) * 0.8)))
+    return speed
+
+
 class Roads(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
@@ -59,7 +70,7 @@ class Roads(osmium.SimpleHandler):
         # Autópályán és felhajtón ne válasszunk parkolási pontot.
         flags = abs(mode) | (2 if tags['highway'] in ('motorway', 'motorway_link', 'trunk_link') else 0)
         self.uses.update(ids)
-        self.ways.append((ids, flags))
+        self.ways.append((ids, flags | (typical_speed(tags) << 2)))
 
     def segments(self):
         for ids, flags in self.ways:
@@ -139,7 +150,7 @@ def network(roads):
     return nodes, outgoing
 
 
-def encode(nodes, outgoing, coords):
+def encode(nodes, outgoing, coords, speeds=None):
     # FQR1 fejléc, majd előjelváltott koordinátakülönbségek és éllisták.
     ids = {node: i for i, node in enumerate(nodes)}
     count = sum(len(outgoing.get(n, ())) for n in nodes)
@@ -163,7 +174,9 @@ def encode(nodes, outgoing, coords):
         edges = outgoing.get(node, ())
         put(len(edges))
         for dest, length, flags in edges:
-            put(4*signed(ids[dest]-i) + flags)
+            put(4*signed(ids[dest]-i) + (flags & 3))
+            if speeds is not None:
+                speeds.append(flags >> 2)
             put(length)
     print(len(nodes), 'csomópont,', count, 'útszakasz')
     return gzip.compress(buf, compresslevel=5, mtime=0)
@@ -179,4 +192,7 @@ if __name__ == '__main__':
     nodes, outgoing = network(roads)
     if len(nodes) < 100000:
         raise RuntimeError('Hiányos úthálózat')
-    (Path(sys.argv[2]) / 'roads.bin').write_bytes(encode(nodes, outgoing, roads.coords))
+    speeds = bytearray()
+    output = Path(sys.argv[2])
+    (output / 'roads.bin').write_bytes(encode(nodes, outgoing, roads.coords, speeds))
+    (output / 'speeds.bin').write_bytes(gzip.compress(speeds, mtime=0))

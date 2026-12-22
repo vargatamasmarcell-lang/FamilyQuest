@@ -106,6 +106,19 @@ def check_adventure(browser, url, width, height, mock_map, key):
     expect(page.locator('#trip-mode')).to_have_text('Becsült autóút')
     expect(page.locator('.trip-distance')).to_have_text('kb. 2,9 km')
     expect(page.locator('.trip-save')).to_have_text('Bakancslistán')
+    # Ugyanazon az egyirányú szakaszon vissza csak kerülővel mehetünk.
+    page.context.route('**/data/speeds.bin', lambda r:r.fulfill(status=503,body=''))
+    paths = page.evaluate('''() => new Promise((resolve,reject)=>{
+        const worker = new Worker('./routing.js');
+        worker.onmessage = ({data})=>{worker.terminate();resolve(data.legs);};
+        worker.onerror = reject;
+        const a = {lat:47.03,lng:19}, b = {lat:47.06,lng:19};
+        worker.postMessage({id:1,itinerary:[a,b,a]});
+    })''')
+    assert [leg['meters'] for leg in paths]==[3600,17400]
+    assert paths[0]['fallback'] and paths[0]['seconds']==288
+    assert len(paths[1]['path'])>len(paths[0]['path'])
+    page.context.unroute('**/data/speeds.bin')
     page.uncheck('#trip-hide')
     expect(count).to_have_text('3 találat')
     expect(page.locator('.trip-distance').first).to_have_text('kb. 0 m')
