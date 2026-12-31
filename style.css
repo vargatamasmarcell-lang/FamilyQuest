@@ -109,3 +109,24 @@ html[data-theme=light] #sync-panel[data-state=error] #sync-status {color:#93350e
 #sync-copy {width:20px;height:20px;flex:none;accent-color:var(--accent)}
 #sync-panel button {max-width:100%;height:auto}
 @media(max-width:500px){#sync-panel button{width:100%}}
+
+/* Családi profil: a személyes adatok csak a saját Auth-fiókhoz tartoznak. */
+#account-open {display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#account-open-label {font-size:13px;font-weight:700}
+#account-open-initials {display:grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--green);font-weight:850;font-size:12px}
+#account-open.signed-in::after {display:none}
+.profile-heading {display:flex;align-items:center;gap:14px;padding:14px;background:var(--raised);border:1px solid var(--line);border-radius:14px;margin-bottom:18px}
+.profile-avatar {width:62px;height:62px;flex:none;display:grid;place-items:center;border:1px solid var(--accent);border-radius:50%;background:var(--green);color:var(--accent);font-size:24px;font-weight:800}
+.profile-identity {min-width:0;overflow-wrap:anywhere}
+#profile-display-name {display:block;font-size:20px;line-height:1.3}
+#profile-family-name {margin-top:4px;color:var(--accent)}
+.profile-form {padding-bottom:18px;border-bottom:1px solid var(--line)}
+#profile-form input {font-size:16px}
+#account-sync {margin-top:14px;width:100%;text-align:left;color:var(--accent)}
+#account-modes button {white-space:normal;line-height:1.2}
+@media(max-width:700px) {
+    #account-open-label {display:none}
+    .profile-heading {padding:12px;gap:10px}
+    .profile-avatar {width:50px;height:50px;font-size:20px}
+}
+#page-title {overflow-wrap:anywhere}

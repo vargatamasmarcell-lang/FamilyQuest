@@ -127,6 +127,12 @@ A térkép vendégként is használható. A fiók az oldal tetején lévő profi
 - A Supabase Auth munkamenet kulcsa `familyquest.auth.<projektazonosító>`. A JSON-mentés kizárólag az aktuális naplót tartalmazza. A Supabase PostgreSQL a fotókat a helyekkel együtt, ugyanabban a jogosultságokkal védett sorban tárolja. Nincsenek nyilvános fotócímek. A hozzáférést soronkénti jogosultságkezelés (RLS) védi. A rendszergazda számára a tartalom olvasható.
 - Változáskor a teljes naplót küldjük, változatlan verziónál csak rövid ellenőrzés történik. A kliens 11 MiB feletti kérést helyben tart, az adatbázis soronként 12 MiB-ra korlátozza a JSON-t. A szolgáltató ennél kisebb korlátot is alkalmazhat. A hibaüzenetet követően készíts JSON-mentést és csökkentsd a fotók számát.
 
+### Személyes profil (V0.9.9)
+
+A regisztrációkor megadható a megjelenített név és opcionálisan a család neve. Ezek az Auth felhasználó `user_metadata` mezőiben tárolódnak; nem adnak hozzáférést más fiókhoz. A név, a családnév és a névkezdőbetűs avatar a profilpanelben látható, az első két adat szerkeszthető. A főoldal üdvözlése bejelentkezve a család nevét (ennek hiányában a megjelenített nevet) használja. A kijelentkezés után visszaáll a vendégnézet.
+
+A meglévő fiókoknál a profilnév utólag beállítható. A megosztott családi név nem jelent családtagok közötti automatikus adathozzáférést. A szinkronizálás továbbra is a fiók azonosítója szerint történik, bekapcsoláskor külön kérhető a helyi vendégnapló átmásolása.
+
 ### Beállítás a közzététel előtt
 
 1. A FamilyQuest Supabase-projektben engedélyezd az e-mailes regisztrációt és az e-mail-cím megerősítését. Állítsd a jelszó minimális hosszát legalább nyolc karakterre.

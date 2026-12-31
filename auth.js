@@ -9,8 +9,13 @@
     const password = $('account-password');
     const repeat = $('account-repeat');
     const message = $('account-message');
+    const signupName = $('account-name');
+    const signupFamily = $('account-family');
+    const profileName = $('profile-name');
+    const profileFamily = $('profile-family');
+    const profileForm = $('profile-form');
     const actions = {
-        login: 'Bejelentkezés', register: 'Regisztráció',
+        login: 'Bejelentkezés', register: 'Profil létrehozása',
         forgot: 'Jelszó-visszaállító levél kérése', change: 'Új jelszó mentése'
     };
     let mode, user, busy = false;
@@ -30,6 +35,7 @@
         !window.FamilyQuestAuth?.AuthClient || !window.crypto?.subtle) {
         opener.title = settings.textContent = $('account-title').textContent = 'Helyi mentés';
         opener.setAttribute('aria-label', opener.title);
+        $('account-open-label').textContent = 'Fiók';
         $('account-state').textContent = 'A helyeket és fotókat csak ez a böngésző tárolja.';
         message.textContent = 'A bejelentkezés és a felhőmentés jelenleg nem érhető el.';
         dialog.querySelector('.account-note').textContent =
@@ -64,8 +70,18 @@
         mode = next;
         const creating = mode === 'register' || mode === 'change';
         const profile = mode === 'profile';
+        const registering = mode === 'register';
         password.value = repeat.value = '';
-        if (profile) email.value = '';
+        if (profile) {
+            email.value = '';
+            loadProfileFields();
+        }
+        for (const [field, required] of [[signupName, true], [signupFamily, false]]) {
+            show(field.parentElement.id, registering);
+            field.disabled = !registering;
+            field.required = registering && required;
+            if (!registering) field.value = '';
+        }
         show('account-modes', mode === 'login' || mode === 'register');
         show('account-form', !profile);
         show('account-profile', profile);
@@ -73,7 +89,8 @@
             $('account-' + id).setAttribute('aria-pressed', String(mode === id));
         }
         $('account-title').textContent = mode === 'change' ? 'Új jelszó' :
-            mode === 'forgot' ? 'Elfelejtett jelszó' : 'FamilyQuest-fiók';
+            mode === 'forgot' ? 'Elfelejtett jelszó' :
+            mode === 'profile' ? 'Saját profil' : 'FamilyQuest-fiók';
         for (const [field, visible] of [[email, !user], [password, mode !== 'forgot' && !profile], [repeat, creating]]) {
             show(field.parentElement.id, visible);
             field.disabled = !visible;
@@ -81,12 +98,54 @@
         }
         password.autocomplete = creating ? 'new-password' : 'current-password';
         password.minLength = creating ? 8 : 1;
-        $('account-hint').textContent = creating ? 'Legalább 8 karakteres jelszót adj meg.' : '';
+        $('account-hint').textContent = creating ?
+            'Legalább 8 karakteres jelszót adj meg.' : '';
         $('account-submit').textContent = actions[mode] || '';
         $('account-switch').textContent = mode === 'login' ? 'Elfelejtettem a jelszavam' :
             user ? 'Vissza a fiókhoz' : 'Vissza a bejelentkezéshez';
-        show('account-switch', mode !== 'register');
+        show('account-switch', mode !== 'register' && !profile);
         status(text);
+    }
+
+    // A szerkeszthető metadata csak megjelenítésre szolgál, soha nem jogosultsághoz.
+    const shortText = (value, limit) => typeof value === 'string' ?
+        value.trim().replace(/\s+/g,' ').slice(0,limit) : '';
+    function readProfile(account = user) {
+        const data = account?.user_metadata || {};
+        return {name:shortText(data.display_name,60), family:shortText(data.family_name,80)};
+    }
+    function initials(value) {
+        return value.split(/\s+/).slice(0,2).map(word => Array.from(word)[0] || '')
+            .join('').toLocaleUpperCase('hu') || 'FQ';
+    }
+    function loadProfileFields() {
+        const data = readProfile();
+        profileName.value = data.name;
+        profileFamily.value = data.family;
+    }
+    function updateIdentity() {
+        const data = readProfile();
+        const name = data.name || (user ? shortText(user.email?.split('@')[0],60) : '') || 'Család';
+        accountDisplayName = user ? (data.family || data.name) : '';
+        if (view === 'home') $('page-title').textContent = homeTitle();
+        const label = user ? 'Saját fiók' : 'Bejelentkezés';
+        opener.title = settings.textContent = label;
+        opener.setAttribute('aria-label', label);
+        opener.classList.toggle('signed-in', Boolean(user));
+        show('account-open-icon', !user);
+        show('account-open-initials', Boolean(user));
+        $('account-open-initials').textContent = user ? initials(name) : '';
+        $('account-open-label').textContent = user ? 'Profil' : 'Belépés';
+        $('account-state').textContent = user ?
+            (data.name ? data.name + ' · ' : '') + (user.email || '') : 'Vendégként használod az alkalmazást.';
+        $('account-address').textContent = user?.email || '';
+        $('profile-display-name').textContent = user ? name : '';
+        $('profile-avatar').textContent = user ? initials(name) : 'FQ';
+        $('profile-family-name').textContent = user ? data.family : '';
+        show('profile-family-name', Boolean(user && data.family));
+    }
+    function profileData(name, family) {
+        return {display_name:shortText(name,60), family_name:shortText(family,80)};
     }
 
     function errorText(error) {
@@ -137,13 +196,19 @@
             return;
         }
         const credentials = {email: email.value.trim(), password: password.value};
+        const metadata = profileData(signupName.value,signupFamily.value);
+        if (mode === 'register' && !metadata.display_name) {
+            status('Add meg a megjelenített nevedet.', true);
+            signupName.focus();
+            return;
+        }
         run(async () => {
             const action = mode;
             let response;
             switch (action) {
                 case 'login': response = await client.signInWithPassword(credentials); break;
                 case 'register': response = await client.signUp({
-                    ...credentials, options: {emailRedirectTo: redirectTo}
+                    ...credentials, options: {emailRedirectTo: redirectTo, data: metadata}
                 }); break;
                 case 'forgot': response = await client.resetPasswordForEmail(credentials.email, {redirectTo}); break;
                 case 'change': response = await client.updateUser({password: credentials.password}); break;
@@ -158,17 +223,38 @@
         });
     };
 
+    profileForm.onsubmit = event => {
+        event.preventDefault();
+        if (!user || mode !== 'profile') return;
+        const id = user.id;
+        const data = profileData(profileName.value,profileFamily.value);
+        if (!data.display_name) {
+            status('Add meg a megjelenített nevedet.', true);
+            profileName.focus();
+            return;
+        }
+        run(async () => {
+            const response = await client.updateUser({data});
+            if (response.error) throw response.error;
+            if (user?.id !== id) return;
+            if (response.data.user?.id === id) user = response.data.user;
+            updateIdentity();
+            loadProfileFields();
+            status('A profilodat mentettük.');
+        });
+    };
+
     status('A munkamenet ellenőrzése…');
     client.onAuthStateChange((event, session) => {
         const previous = user?.id;
         user = session?.user;
         if (previous !== user?.id) cloudJournal.switchUser(user?.id);
-        const label = user ? 'Saját fiók' : 'Bejelentkezés';
-        opener.title = settings.textContent = label;
-        opener.setAttribute('aria-label', label);
-        opener.classList.toggle('signed-in', Boolean(user));
-        $('account-state').textContent = user ? user.email : 'Vendégként használod az alkalmazást.';
-        $('account-address').textContent = user?.email || '';
+        updateIdentity();
+        if (!user) {
+            profileForm.reset();
+        } else if (previous !== user.id || event === 'USER_UPDATED') {
+            loadProfileFields();
+        }
         if (event === 'PASSWORD_RECOVERY') {
             render('change');
             open();

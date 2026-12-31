@@ -33,6 +33,8 @@ try {
     notify('A korábbi mentés nem olvasható. Használj JSON biztonsági mentést.');
 }
 let cloudJournal;
+let accountDisplayName = '';
+function homeTitle() { return 'Üdv újra, ' + (accountDisplayName || 'Család') + '! 👋'; }
 async function save(next, restoring=false) {
     if (cloudJournal?.active()) return cloudJournal.save(next);
 
@@ -124,7 +126,7 @@ function setView(v, opts = {}) {
     render();
     window.scrollTo({top: 0, behavior: 'auto'});
 }
-function render(){const visited=places.filter(p=>p.status==='visited'),planned=places.filter(p=>p.status==='planned'),cities=new Set(visited.map(p=>p.city.toLocaleLowerCase('hu')).filter(Boolean));renderNav();const titles={home:['Üdv újra, Család! 👋','Minden közös kaland egy helyen.'],map:['Élménytérkép','Fedezd fel a már meglátogatott és tervezett helyeket.'],experiences:['Élményeink','A közös kalandok naplója.'],wishlist:['Bakancslista','A következő családi kalandok.'],stats:['Statisztikák','Így fedezitek fel a világot.'],settings:['Beállítások','Fiók, mentés és szinkronizálás.']}[view];$('page-title').textContent=titles[0];$('page-subtitle').textContent=titles[1];
+function render(){const visited=places.filter(p=>p.status==='visited'),planned=places.filter(p=>p.status==='planned'),cities=new Set(visited.map(p=>p.city.toLocaleLowerCase('hu')).filter(Boolean));renderNav();const titles={home:[homeTitle(),'Minden közös kaland egy helyen.'],map:['Élménytérkép','Fedezd fel a már meglátogatott és tervezett helyeket.'],experiences:['Élményeink','A közös kalandok naplója.'],wishlist:['Bakancslista','A következő családi kalandok.'],stats:['Statisztikák','Így fedezitek fel a világot.'],settings:['Beállítások','Fiók, mentés és szinkronizálás.']}[view];$('page-title').textContent=titles[0];$('page-subtitle').textContent=titles[1];
 $('overview').classList.toggle('home-overview', view === 'home');
 $('metrics').replaceChildren();
 for (const [key,icon,num,label,action] of [
